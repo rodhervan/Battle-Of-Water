@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en-US">
+  <head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" href="/water-futures-battle/assets/css/style.css?v=3bce4186fbebaafca4f7892185db790019bcb40b">
+    <title>System Levers</title>
+  </head>
+  <body>
+    <!-- Page Header with Navigation -->
+    <header class="page-header" role="banner">
+      <h1 class="project-name">Battle of the Water Futures 🚰</h1>
+      <h2 class="project-tagline">Battle of the Water Futures website for general information, updates, and documentation.</h2>
+      
+      <!-- Navigation -->
+      
+      <nav class="site-nav">
+  
+    <a href="/water-futures-battle/" 
+       >
+       Home
+    </a>
+  
+    <a href="/water-futures-battle/motivation.html" 
+       >
+       Motivation
+    </a>
+  
+    <a href="/water-futures-battle/participating.html" 
+       >
+       Participate
+    </a>
+  
+    <a href="/water-futures-battle/problem/" 
+       >
+       The BWF Problem
+    </a>
+  
+    <a href="/water-futures-battle/team.html" 
+       >
+       Team
+    </a>
+  
+    <a href="/water-futures-battle/contact.html" 
+       >
+       Contact Us
+    </a>
+  
+</nav>
+      
+    </header>
+
+    <main id="content" class="main-content" role="main">
+      <div>
+        <nav class="problem-nav">
+    
+    
+      
+    
+  
+    
+  
+    
+  
+    
+      
+        <div class="subpnav">
+          
+            <a href="/water-futures-battle/problem/system-description/"
+              >
+              System Description
+            </a>
+          
+            <a href="/water-futures-battle/problem/external-drivers/"
+              >
+              External Drivers
+            </a>
+          
+            <a href="/water-futures-battle/problem/system-interventions/"
+              class="active">
+              System Interventions
+            </a>
+          
+            <a href="/water-futures-battle/problem/system-requirements/"
+              >
+              System Requirements
+            </a>
+          
+        </div>
+      
+    
+  
+    
+  
+    
+  
+</nav>
+      </div>
+
+      <h2 id="system-levers">System Levers</h2>
+
+<p>Participants make two types of strategic decisions: policies and interventions.</p>
+
+<p>This chapter provides a summary of all the options available to participants in the BWF competition (they have all been introduced in previous sections already).</p>
+
+<p>Here, we consolidate this information to give participants a complete overview of the decision space they can navigate when developing their masterplan.</p>
+
+<h3 id="policies">Policies</h3>
+
+<p>Policies encompass regulatory and operational rules, such as pricing structures, budget allocations, and maintenance protocols.
+Once set, policies remain in effect until explicitly amended.</p>
+
+<h4 id="national-budget-allocation-national">National Budget Allocation (National)</h4>
+
+<p>Participants must decide the strategy to allocate the national budget across the water utilities.
+The policy can be a predefined one or follow a custom allocation of the funds:</p>
+
+<ul>
+  <li>
+    <p><em>by_population</em>: Allocate the funds according to each province population.</p>
+  </li>
+  <li>
+    <p><em>by_inverse_population</em>: Allocate the funds to provinces with less population (less revenue).</p>
+  </li>
+  <li>
+    <p><em>by_income</em>: Allocate the funds according to each province economic activity.</p>
+  </li>
+  <li>
+    <p><em>by_inverse_income</em>: Allocate the funds to provinces with less economic activity (less revenue).</p>
+  </li>
+  <li>
+    <p><em>custom</em>: Allocate the budget according to the specified share for each water utility (must sum to 1).</p>
+  </li>
+</ul>
+
+<pre><code class="language-YAML">  YEAR: 2025
+    NATIONAL_POLICIES:                               
+      BUDGET_ALLOCATION:
+        POLICY: BY_POPULATION &lt;OR&gt; BY_INCOME &lt;OR&gt; ...
+</code></pre>
+<pre><code class="language-YAML">  YEAR: 2025
+    NATIONAL_POLICIES:                               
+      BUDGET_ALLOCATION:
+        POLICY: CUSTOM
+        POLICY_ARGS:
+          WU01: 0.12
+          WU02: 0.25 # and so on... 
+</code></pre>
+
+<h4 id="non-revenue-water-reduction-budget-utility">Non-Revenue Water Reduction Budget (Utility)</h4>
+
+<p>Participants must decide each water utility’s yearly budget used to reduce non-revenue water (NRW).
+This budget is used to improve the municipalities innner distribution network (IDN).
+More precisely, this budget descreases the municipalities IDN’s average age, which in turn improves the NRW class of the municipality, leading to a reduction of the NRW component.
+The policy can be a predefined one or follow a custom allocation of the funds:</p>
+
+<ul>
+  <li><em>by_leak_class</em>: Allocate the budget to improve by one leak class each municipality in a greedy way (worst cases first) until no budget is left in that year.</li>
+  <li><em>by_population</em>: Allocate the budget according to each municipality population.</li>
+  <li><em>custom</em>: Allocate the budget according to the specified share for each municipality (must sum to 1).</li>
+</ul>
+
+<pre><code class="language-YAML">YEAR: 2025
+  WATER_UTILITY: WU01
+    POLICIES:
+      NRW_REDUCTION:
+        BUDGET: 30000
+        POLICY: BY_LEAK_CLASS &lt;OR&gt; BY_POPULATION 
+</code></pre>
+<pre><code class="language-YAML">YEAR: 2025
+  WATER_UTILITY: WU01
+    POLICIES:
+      NRW_REDUCTION:
+        BUDGET: 30000
+        POLICY: CUSTOM
+        POLICY_ARGS:
+          GM0001: 0.02
+          GM0002: 0.02 # and so on...
+</code></pre>
+
+<h4 id="water-pricing-utility">Water Pricing (Utility)</h4>
+
+<p>Participants must decide the water pricing increase strategy for each year.
+They have two options: increase all water price components according to inflation, or define a custom policy by specifying the percentage increase for each component (e.g., 2%).</p>
+
+<pre><code class="language-YAML">YEAR: 2025
+  WATER_UTILITY: WU01
+    POLICIES:
+      PRICING:
+        POLICY: BY_INFLATION
+</code></pre>
+
+<pre><code class="language-YAML">YEAR: 2025
+  WATER_UTILITY: WU01
+    POLICIES:
+      PRICING:
+        POLICY: CUSTOM
+        # Specify the percentage increase for each pricing component
+        POLICY_ARGS:
+          FIXED_COMPONENT: 0.03      # Annual increase for fixed costs (3%)
+          VARIABLE_COMPONENT: 0.02   # Annual increase for variable costs (2%)
+          SELLING_PRICE: 0.05        # Annual increase for water sales to other provinces (5%) 
+</code></pre>
+
+<h3 id="interventions">Interventions</h3>
+
+<p>Interventions are physical modifications to the system, such as infrastructure upgrades or new installations.
+Interventions are specified annually and are always implemented.
+Note that if a utility contracts debt, a bond is issued automatically to cover the unbudgeted expenses.</p>
+
+<h4 id="opening-new-sources-utility">Opening New Sources (Utility)</h4>
+
+<p>Participants can open new water sources to meet potential increases in demand.
+Available sources are predefined by location, and participants must specify a capacity within the allowable bounds.</p>
+
+<pre><code class="language-YAML">YEAR: 2025
+  WATER_UTILITY: WU01
+    INTERVENTIONS:
+      OPEN_SOURCE: # Provide source identifier and capacity
+        - SOURCE_ID: SG0158
+          SOURCE_CAPACITY: 100
+
+          # Multiple sources can be added like this
+        - SOURCE_ID: SG0159
+          SOURCE_CAPACITY: 50
+</code></pre>
+
+<h4 id="closing-sources-utility">Closing Sources (Utility)</h4>
+
+<p>Similarly, participants can close selected sources to improve the overall system efficiency.</p>
+
+<pre><code class="language-YAML">YEAR: 2025
+  WATER_UTILITY: WU01
+    INTERVENTIONS:
+      CLOSE_SOURCE: # Provide only the source identifier
+        - SOURCE_ID: SG0173    
+
+          # Multiple sources can be removed like this.
+        - SOURCE_ID: SG0174
+</code></pre>
+
+<h4 id="installing-pipes-national-or-utility">Installing Pipes (National or Utility)</h4>
+
+<p>Participants can decide to install new pipes or replace existing ones in the system.
+Each installation requires specifying the connection identifier and selecting a pipe option from a predefined list.</p>
+
+<pre><code class="language-YAML">YEAR: 2025
+  WATER_UTILITY: WU01
+    INTERVENTIONS:
+      INSTALL_PIPE: # Provide connection identifier and pipe option
+        - CONNECTION_ID: CS0112
+          PIPE_ID: PI001
+
+          # Multiple pipes can be added like this.             
+        - CONNECTION_ID: CS0113
+          PIPE_ID: PI008
+</code></pre>
+
+<h4 id="installing-pumps-utility">Installing Pumps (Utility)</h4>
+
+<p>Participants can decide to install or replace pumps in pumping stations to calibrate the peak outflow of water sources.
+Each source is associated with one pumping station, which contains multiple identical pumps operating in parallel.
+Pump options must be selected from a predefined list.
+When installing pumps at an already-open pumping station, participants must specify whether to replace or add to the existing pumps.
+If the selected pump option differs from those already installed, all existing pumps will be automatically replaced, as only one pump type is allowed per station.</p>
+
+<pre><code class="language-YAML">YEAR: 2025
+  WATER_UTILITY: WU01
+    INTERVENTIONS:
+      INSTALL_PUMPS: # Provide source identifier, pump option and quantity for a new pumping station                                       
+        - SOURCE_ID: SG0158
+          PUMP_ID: PU002
+          NUM_PUMPS: 3
+
+          # Provide source identifier, pump option, quantity, AND BEHAVIOUR for an already open station
+        - SOURCE_ID: SG0159
+          PUMP_ID: PU003                                                             
+          NUM_PUMPS: 3
+          BEHAVIOUR: REPLACE &lt;OR&gt; NEW 
+</code></pre>
+
+<h4 id="installing-solar-utility">Installing Solar (Utility)</h4>
+
+<p>Participants can decide to install behind-the-meter solar panels at water sources to reduce electricity costs and emissions for pumping stations.
+The solar panels offset electricity consumption and emissions but cannot be used as a profit-generating investment.
+Panels can be installed multiple times at different points in time.
+<em>Note: Solar panels have a given lifespan (see @sec:energy-model); participants must decide whether to replace them upon expiration.</em></p>
+
+<pre><code class="language-YAML">YEAR: 2025
+  WATER_UTILITY: WU01
+    INTERVENTIONS:
+      INSTALL_SOLAR: # Provide location and capacity
+        - SOURCE_ID: SG0158
+          CAPACITY: 20
+
+          # Multiple sources can be added like this
+        - SOURCE_ID: SG0159              
+          CAPACITY: 20
+</code></pre>
+
+
+      <footer class="site-footer">
+        <div>
+          <nav class="problem-nav"><a href="/water-futures-battle/problem/external-drivers/economy-financing.htmnl" class="nav-arrow prev-page">
+    &#9664; </a><a href="/water-futures-battle/problem/system-requirements/" class="nav-arrow next-page">
+    &#9654; </a></nav>
+        </div>
+        <div class="erc-ack">
+          <img src="/water-futures-battle/assets/img/erc-logo.png" alt="ERC Logo" class="erc-logo">
+          <span>
+            Water-Futures has received funding from the European Research Council (ERC) under a Synergy Grant (Grant Agreement No. 951424).
+          </span>
+        </div>
+      </footer>
+      <span class="site-footer-credits">© 2025 Battle of the Water Futures 🚰</span>
+      
+    </main>
+  </body>
+</html>

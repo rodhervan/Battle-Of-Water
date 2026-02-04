@@ -1,0 +1,2188 @@
+\documentclass[11pt,a4paper]{article}
+
+% ============================================
+% PAQUETES
+% ============================================
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-noshorthands]{babel}  % es-noshorthands evita conflictos con TikZ
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{mathtools}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{hyperref}
+\usepackage{cleveref}
+\usepackage{tikz}
+\usetikzlibrary{shapes,arrows,positioning,calc,fit,backgrounds,decorations.pathreplacing,babel}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{xcolor}
+\usepackage{tcolorbox}
+\usepackage{enumitem}
+\usepackage{geometry}
+\usepackage{listings}
+\usepackage{subcaption}
+\geometry{margin=2.5cm}
+
+% ============================================
+% DEFINICIONES Y COMANDOS
+% ============================================
+\newtheorem{definition}{Definición}
+\newtheorem{theorem}{Teorema}
+\newtheorem{proposition}{Proposición}
+\newtheorem{remark}{Observación}
+\newtheorem{example}{Ejemplo}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Var}{\text{Var}}
+\newcommand{\argmin}{\text{argmin}}
+\newcommand{\argmax}{\text{argmax}}
+
+\definecolor{uniandes}{RGB}{0,83,156}
+\definecolor{strategic}{RGB}{220,53,69}
+\definecolor{optimization}{RGB}{0,123,255}
+\definecolor{simulation}{RGB}{40,167,69}
+\definecolor{data}{RGB}{255,193,7}
+\definecolor{adaptive}{RGB}{111,66,193}
+
+% Configuración de listings para YAML
+\lstdefinestyle{yaml}{
+    basicstyle=\ttfamily\footnotesize,
+    breaklines=true,
+    frame=single,
+    numbers=left,
+    numberstyle=\tiny,
+    keywordstyle=\color{blue},
+    commentstyle=\color{gray},
+    stringstyle=\color{red},
+}
+
+% ============================================
+% INFORMACIÓN DEL DOCUMENTO
+% ============================================
+\title{
+    \textbf{Arquitectura de Solución Integrada para el\\
+    Problema Battle of the Water Futures (BWF)}\\[0.5cm]
+    \large Documento Técnico Detallado
+}
+\author{
+    Universidad de los Andes\\
+    Departamento de Ingeniería Industrial
+}
+\date{Enero 2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Este documento presenta una descripción detallada de la arquitectura de solución integrada para abordar el problema ``Battle of the Water Futures'' (BWF). Se describe un framework híbrido de múltiples niveles que combina técnicas de planificación adaptativa, optimización multi-objetivo, simulación hidráulica y aprendizaje por refuerzo. El documento incluye la especificación completa de cada componente, los flujos de información entre módulos, algoritmos detallados, estructuras de datos, y consideraciones de implementación.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+% ============================================
+% SECCIÓN 1: VISIÓN GENERAL
+% ============================================
+\section{Visión General de la Arquitectura}
+
+\subsection{Principios de Diseño}
+
+La arquitectura propuesta se fundamenta en los siguientes principios de diseño:
+
+\begin{tcolorbox}[colback=blue!5,colframe=uniandes,title=Principios Arquitectónicos]
+\begin{enumerate}[noitemsep]
+    \item \textbf{Modularidad}: Componentes independientes con interfaces bien definidas
+    \item \textbf{Escalabilidad}: Capacidad de manejar problemas de diferente escala
+    \item \textbf{Adaptabilidad}: Soporte para actualización del plan entre etapas
+    \item \textbf{Eficiencia computacional}: Uso de surrogates y paralelización
+    \item \textbf{Trazabilidad}: Registro completo de decisiones y evaluaciones
+    \item \textbf{Reproducibilidad}: Resultados determinísticos dado el mismo seed
+\end{enumerate}
+\end{tcolorbox}
+
+\subsection{Estructura Jerárquica de Tres Niveles}
+
+La arquitectura se organiza en tres niveles jerárquicos que interactúan de forma coordinada:
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[
+    scale=0.85,
+    transform shape,
+    level1/.style={rectangle, draw, fill=strategic!30, text width=4cm, align=center, minimum height=1.2cm, font=\small\bfseries},
+    level2/.style={rectangle, draw, fill=optimization!30, text width=3.2cm, align=center, minimum height=1cm, font=\small},
+    level3/.style={rectangle, draw, fill=simulation!30, text width=3cm, align=center, minimum height=1cm, font=\small},
+    data/.style={rectangle, draw, fill=data!30, rounded corners, minimum height=1cm, minimum width=1.8cm, font=\scriptsize, align=center},
+    arrow/.style={->, thick, >=stealth},
+    doublearrow/.style={<->, thick, >=stealth},
+    dashedarrow/.style={->, dashed, thick, >=stealth}
+]
+
+% Nivel 1 - Estratégico
+\node[level1] (strategic) at (0,6) {Nivel Estratégico (DAPP + Coordinación)};
+
+% Nivel 2 - Optimización
+\node[level2] (moea) at (-5,3.5) {Motor MOEA (NSGA-III/MOEA/D)};
+\node[level2] (robust) at (0,3.5) {Módulo de Robustez};
+\node[level2] (rl) at (5,3.5) {Agente RL (PPO Multi-obj)};
+
+% Nivel 3 - Simulación
+\node[level3] (epanet) at (-4,0.5) {Simulador EPANET};
+\node[level3] (surrogate) at (0,0.5) {Modelo Surrogate (GP)};
+\node[level3] (scenario) at (4,0.5) {Generador de Escenarios};
+
+% Almacenes de datos
+\node[data] (db_solutions) at (-7,3.5) {Archivo Pareto};
+\node[data] (db_scenarios) at (7,0.5) {Base de Escenarios};
+\node[data] (db_history) at (7,3.5) {Historial Evaluaciones};
+
+% Flechas nivel 1 -> nivel 2
+\draw[arrow] (strategic) -- node[left, font=\scriptsize] {Pathways} (moea);
+\draw[arrow] (strategic) -- node[right, font=\scriptsize] {Configuración} (robust);
+\draw[arrow] (strategic) -- node[right, font=\scriptsize] {Política base} (rl);
+
+% Flechas nivel 2 -> nivel 3
+\draw[arrow] (moea) -- node[left, font=\scriptsize] {Soluciones} (epanet);
+\draw[arrow] (robust) -- node[left, font=\scriptsize] {Escenarios} (surrogate);
+\draw[arrow] (rl) -- node[right, font=\scriptsize] {Acciones} (scenario);
+
+% Flechas de retroalimentación
+\draw[arrow] (epanet) -- node[below, font=\scriptsize] {Datos entrenamiento} (surrogate);
+\draw[arrow] (scenario) -- node[below, font=\scriptsize] {$\xi$ samples} (epanet);
+\draw[dashedarrow] (surrogate) -- node[above, font=\scriptsize] {Predicciones} (moea);
+\draw[dashedarrow] (surrogate) -- node[above, font=\scriptsize] {Predicciones} (robust);
+
+% Conexiones a bases de datos
+\draw[arrow] (moea) -- (db_solutions);
+\draw[arrow] (scenario) -- (db_scenarios);
+\draw[arrow] (robust) -- (db_history);
+
+% Etiquetas de niveles
+\node[anchor=east, font=\footnotesize\bfseries, text=strategic] at (-7,6) {NIVEL 1};
+\node[anchor=east, font=\footnotesize\bfseries, text=optimization] at (-7,3.5) {NIVEL 2};
+\node[anchor=east, font=\footnotesize\bfseries, text=simulation] at (-7,0.5) {NIVEL 3};
+
+% Recuadros de niveles
+\begin{scope}[on background layer]
+    \node[fit=(strategic), fill=strategic!10, inner sep=0.3cm, rounded corners] {};
+    \node[fit=(moea)(robust)(rl), fill=optimization!10, inner sep=0.5cm, rounded corners] {};
+    \node[fit=(epanet)(surrogate)(scenario), fill=simulation!10, inner sep=0.5cm, rounded corners] {};
+\end{scope}
+
+\end{tikzpicture}
+\caption{Arquitectura de tres niveles con flujos de información}
+\label{fig:architecture}
+\end{figure}
+
+\subsection{Descripción de Niveles}
+
+\subsubsection{Nivel 1: Estratégico (Orquestación y Planificación Adaptativa)}
+
+El nivel estratégico es responsable de:
+\begin{itemize}
+    \item Coordinar la ejecución global del framework
+    \item Gestionar los pathways adaptativos (DAPP)
+    \item Definir la secuencia de fases de optimización
+    \item Integrar información entre etapas de 25 años
+    \item Tomar decisiones de alto nivel sobre cambio de estrategia
+\end{itemize}
+
+\subsubsection{Nivel 2: Optimización (Motores de Búsqueda)}
+
+El nivel de optimización contiene tres motores principales:
+\begin{itemize}
+    \item \textbf{Motor MOEA}: Búsqueda evolutiva multi-objetivo
+    \item \textbf{Módulo de Robustez}: Análisis de robustez y worst-case
+    \item \textbf{Agente RL}: Aprendizaje de políticas adaptativas
+\end{itemize}
+
+\subsubsection{Nivel 3: Simulación (Evaluación y Generación)}
+
+El nivel de simulación proporciona:
+\begin{itemize}
+    \item Evaluación hidráulica mediante EPANET
+    \item Predicciones rápidas mediante modelo surrogate
+    \item Generación de escenarios de incertidumbre
+\end{itemize}
+
+% ============================================
+% SECCIÓN 2: COMPONENTES DETALLADOS
+% ============================================
+\section{Especificación Detallada de Componentes}
+
+\subsection{Componente 1: Coordinador Estratégico (DAPP Manager)}
+
+\subsubsection{Responsabilidades}
+
+El coordinador estratégico implementa la metodología Dynamic Adaptive Policy Pathways:
+
+\begin{algorithm}[H]
+\caption{DAPP Manager - Coordinador Estratégico}
+\begin{algorithmic}[1]
+\Require Estado inicial del sistema $S_0$, horizonte $T=75$ años, etapas $\{E_1, E_2, E_3\}$
+\Ensure Masterplan adaptativo $\mathcal{M}$
+\State
+\Function{DAPPManager.Execute}{}
+    \State $\mathcal{A} \leftarrow$ \Call{DefinirAccionesBase}{} \Comment{Intervenciones posibles}
+    \State $\mathcal{P} \leftarrow$ \Call{GenerarPathways}{$\mathcal{A}$} \Comment{Rutas adaptativas}
+    \State $\mathcal{ATP} \leftarrow \emptyset$ \Comment{Adaptation Tipping Points}
+    \State
+    \For{cada etapa $e \in \{E_1, E_2, E_3\}$}
+        \State $S_e \leftarrow$ \Call{ObtenerEstadoActual}{}
+        \State $\Xi_e \leftarrow$ \Call{ActualizarProyecciones}{$e$}
+        \State
+        \State \textit{// Fase de exploración}
+        \State $\mathcal{V} \leftarrow$ \Call{EMAWorkbench.Explore}{$\mathcal{P}$, $\Xi_e$}
+        \State $\mathcal{ATP}_e \leftarrow$ \Call{IdentificarATPs}{$\mathcal{V}$}
+        \State
+        \State \textit{// Fase de optimización}
+        \State $\mathcal{F}^*_e \leftarrow$ \Call{MOEAEngine.Optimize}{$\mathcal{P}$, $S_e$, $\Xi_e$}
+        \State
+        \State \textit{// Fase de robustificación}
+        \State $\mathcal{F}^{rob}_e \leftarrow$ \Call{RobustnessModule.Analyze}{$\mathcal{F}^*_e$, $\Xi_e$}
+        \State
+        \State \textit{// Selección de pathway}
+        \State $p^*_e \leftarrow$ \Call{SeleccionarPathway}{$\mathcal{F}^{rob}_e$, $\mathcal{ATP}_e$}
+        \State $\mathcal{M}_e \leftarrow$ \Call{GenerarMasterplan}{$p^*_e$, $e$}
+        \State
+        \State \textit{// Simulación de etapa (competencia)}
+        \State $S_{e+1}, O_e \leftarrow$ \Call{SimularEtapa}{$\mathcal{M}_e$}
+        \State
+        \State \textit{// Actualización adaptativa}
+        \State \Call{RLAgent.Update}{$O_e$} \Comment{Aprender de observaciones}
+    \EndFor
+    \State
+    \State \Return $\mathcal{M} = \{\mathcal{M}_{E_1}, \mathcal{M}_{E_2}, \mathcal{M}_{E_3}\}$
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+\subsubsection{Estructura de Pathways}
+
+Un pathway $p \in \mathcal{P}$ se define formalmente como:
+
+\begin{definition}[Pathway Adaptativo]
+Un pathway $p$ es una tupla $p = (\mathcal{A}_p, \mathcal{T}_p, \mathcal{C}_p)$ donde:
+\begin{itemize}
+    \item $\mathcal{A}_p = \{a_1, a_2, \ldots, a_n\}$: Secuencia ordenada de acciones
+    \item $\mathcal{T}_p = \{(a_i, a_j, \tau_{ij})\}$: Transferencias permitidas con condiciones $\tau$
+    \item $\mathcal{C}_p$: Criterios de activación para cada acción
+\end{itemize}
+\end{definition}
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[
+    scale=0.8,
+    action/.style={rectangle, draw, fill=optimization!30, minimum width=2.5cm, minimum height=0.8cm, font=\small},
+    transfer/.style={circle, draw, fill=data!50, minimum size=0.6cm, font=\scriptsize},
+    arrow/.style={->, thick},
+    timeline/.style={very thick, gray}
+]
+
+% Línea de tiempo
+\draw[timeline] (0,0) -- (14,0);
+\foreach \x/\label in {0/2025, 3.5/2035, 7/2050, 10.5/2075, 14/2100} {
+    \draw[thick] (\x,0.1) -- (\x,-0.1) node[below, font=\footnotesize] {\label};
+}
+
+% Pathway A (superior)
+\node[action, fill=blue!30] (A1) at (1.5,2) {Acción A1};
+\node[action, fill=blue!30] (A2) at (5.5,2) {Acción A2};
+\node[action, fill=blue!30] (A3) at (12,2) {Acción A3};
+\draw[arrow, blue] (A1) -- (A2);
+\draw[arrow, blue] (A2) -- (A3);
+
+% Pathway B (medio)
+\node[action, fill=green!30] (B1) at (1.5,0.8) {Acción B1};
+\node[action, fill=green!30] (B2) at (8.5,0.8) {Acción B2};
+\draw[arrow, green!60!black] (B1) -- (B2);
+
+% Pathway C (inferior)
+\node[action, fill=red!30] (C1) at (4,-.8) {Acción C1};
+\node[action, fill=red!30] (C2) at (10,-.8) {Acción C2};
+\draw[arrow, red] (C1) -- (C2);
+
+% Transferencias
+\node[transfer] (T1) at (3.5,1.4) {T1};
+\node[transfer] (T2) at (7,0) {T2};
+
+\draw[arrow, dashed, purple] (A1) -- (T1) -- (B1);
+\draw[arrow, dashed, purple] (B2) -- (T2) -- (C2);
+
+% Leyenda
+\node[anchor=west, font=\footnotesize] at (0,-2) {
+    \textcolor{blue}{$\blacksquare$} Pathway A (Expansión agresiva) \quad
+    \textcolor{green!60!black}{$\blacksquare$} Pathway B (Moderado) \quad
+    \textcolor{red}{$\blacksquare$} Pathway C (Conservador)
+};
+
+% ATPs
+\draw[very thick, orange, dashed] (3.5,2.5) -- (3.5,-1.2) node[below, font=\scriptsize, orange] {ATP$_1$};
+\draw[very thick, orange, dashed] (7,2.5) -- (7,-1.2) node[below, font=\scriptsize, orange] {ATP$_2$};
+
+\end{tikzpicture}
+\caption{Estructura de pathways adaptativos con puntos de transferencia (ATPs)}
+\label{fig:pathways}
+\end{figure}
+
+\subsubsection{Catálogo de Acciones Base}
+
+\begin{table}[h]
+\centering
+\caption{Catálogo de acciones base para pathways BWF}
+\label{tab:actions}
+\begin{tabular}{llll}
+\toprule
+\textbf{ID} & \textbf{Acción} & \textbf{Tipo} & \textbf{Parámetros} \\
+\midrule
+ACT-01 & Expandir fuentes subterráneas & Infraestructura & Capacidad, ubicación \\
+ACT-02 & Construir desalinizadora & Infraestructura & Capacidad, tiempo const. \\
+ACT-03 & Conectar provincias & Infraestructura & Par (origen, destino), diámetro \\
+ACT-04 & Instalar solar en fuentes & Infraestructura & Capacidad (kW) \\
+ACT-05 & Reducir NRW agresivamente & Operacional & Presupuesto anual \\
+ACT-06 & Incrementar precios & Política & \% fijo, \% variable \\
+ACT-07 & Redistribuir presupuesto & Política & Vector de asignación \\
+ACT-08 & Cerrar fuentes ineficientes & Operacional & Lista de fuentes \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ============================================
+\subsection{Componente 2: Motor de Optimización Multi-Objetivo (MOEA Engine)}
+
+\subsubsection{Arquitectura Interna}
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[
+    scale=0.75,
+    transform shape,
+    module/.style={rectangle, draw, fill=optimization!20, minimum width=2.8cm, minimum height=1cm, font=\small, align=center},
+    submodule/.style={rectangle, draw, fill=optimization!40, minimum width=2.2cm, minimum height=0.7cm, font=\scriptsize, align=center},
+    arrow/.style={->, thick},
+    data/.style={rectangle, draw, dashed, fill=data!20, minimum width=2cm, font=\scriptsize, align=center}
+]
+
+% Módulos principales
+\node[module] (pop) at (0,4) {Gestor de Población};
+\node[module] (eval) at (5,4) {Evaluador Paralelo};
+\node[module] (select) at (0,2) {Selector (NSGA-III)};
+\node[module] (variation) at (5,2) {Operadores de Variación};
+\node[module] (archive) at (2.5,0) {Archivo Externo};
+
+% Submódulos de variación
+\node[submodule] (crossover) at (8,3) {Cruce SBX};
+\node[submodule] (mutation) at (8,2) {Mutación Polinomial};
+\node[submodule] (repair) at (8,1) {Reparación Factibilidad};
+
+% Datos
+\node[data] (refpoints) at (-3,2) {Puntos de Referencia};
+\node[data] (constraints) at (-3,0) {Restricciones Hidráulicas};
+
+% Flechas
+\draw[arrow] (pop) -- node[above, font=\scriptsize] {Individuos} (eval);
+\draw[arrow] (eval) -- node[right, font=\scriptsize] {Fitness} (select);
+\draw[arrow] (select) -- node[below, font=\scriptsize] {Padres} (variation);
+\draw[arrow] (variation) -- node[left, font=\scriptsize] {Hijos} (pop);
+\draw[arrow] (select) -- (archive);
+\draw[arrow] (archive) -- node[below left, font=\scriptsize] {Elite} (pop);
+
+% Conexiones submódulos
+\draw[arrow] (variation) -- (crossover);
+\draw[arrow] (variation) -- (mutation);
+\draw[arrow] (variation) -- (repair);
+
+% Conexiones datos
+\draw[arrow, dashed] (refpoints) -- (select);
+\draw[arrow, dashed] (constraints) -- (repair);
+
+\end{tikzpicture}
+\caption{Arquitectura interna del motor MOEA}
+\label{fig:moea}
+\end{figure}
+
+\subsubsection{Algoritmo NSGA-III Adaptado para BWF}
+
+\begin{algorithm}[H]
+\caption{NSGA-III Adaptado para BWF}
+\begin{algorithmic}[1]
+\Require Tamaño población $N$, generaciones $G_{max}$, probabilidad cruce $p_c$, probabilidad mutación $p_m$
+\Ensure Archivo de soluciones Pareto-óptimas $\mathcal{A}^*$
+\State
+\Function{MOEAEngine.Optimize}{$\mathcal{P}$, $S$, $\Xi$}
+    \State \textit{// Inicialización}
+    \State $\mathcal{H} \leftarrow$ \Call{GenerarPuntosReferencia}{4, $p=12$} \Comment{$H = \binom{4+12-1}{12} = 455$ puntos}
+    \State $P_0 \leftarrow$ \Call{InicializarPoblación}{$N$, $\mathcal{P}$}
+    \State $\mathcal{A}^* \leftarrow \emptyset$
+    \State
+    \For{$g = 0$ to $G_{max} - 1$}
+        \State \textit{// Generación de descendencia}
+        \State $Q_g \leftarrow \emptyset$
+        \While{$|Q_g| < N$}
+            \State $p_1, p_2 \leftarrow$ \Call{SelecciónTorneoBinario}{$P_g$}
+            \State $c_1, c_2 \leftarrow$ \Call{CruceSBX}{$p_1$, $p_2$, $p_c$, $\eta_c=20$}
+            \State $c_1 \leftarrow$ \Call{MutaciónPolinomial}{$c_1$, $p_m$, $\eta_m=20$}
+            \State $c_2 \leftarrow$ \Call{MutaciónPolinomial}{$c_2$, $p_m$, $\eta_m=20$}
+            \State $c_1 \leftarrow$ \Call{RepararFactibilidad}{$c_1$}
+            \State $c_2 \leftarrow$ \Call{RepararFactibilidad}{$c_2$}
+            \State $Q_g \leftarrow Q_g \cup \{c_1, c_2\}$
+        \EndWhile
+        \State
+        \State \textit{// Evaluación paralela}
+        \State $Q_g \leftarrow$ \Call{EvaluadorParalelo.Evaluar}{$Q_g$, $S$, $\Xi$}
+        \State
+        \State \textit{// Selección ambiental}
+        \State $R_g \leftarrow P_g \cup Q_g$
+        \State $(F_1, F_2, \ldots) \leftarrow$ \Call{OrdenamientoNoDominado}{$R_g$}
+        \State $P_{g+1} \leftarrow \emptyset$, $l \leftarrow 1$
+        \While{$|P_{g+1}| + |F_l| \leq N$}
+            \State $P_{g+1} \leftarrow P_{g+1} \cup F_l$
+            \State $l \leftarrow l + 1$
+        \EndWhile
+        \If{$|P_{g+1}| < N$}
+            \State \Call{NormalizarObjetivos}{$\bigcup_{i=1}^{l} F_i$}
+            \State \Call{AsociarPuntosReferencia}{$F_l$, $\mathcal{H}$}
+            \State $K \leftarrow N - |P_{g+1}|$
+            \State $P_{g+1} \leftarrow P_{g+1} \cup$ \Call{Niching}{$F_l$, $K$, $\mathcal{H}$}
+        \EndIf
+        \State
+        \State \textit{// Actualizar archivo}
+        \State $\mathcal{A}^* \leftarrow$ \Call{ActualizarArchivo}{$\mathcal{A}^*$, $P_{g+1}$}
+    \EndFor
+    \State
+    \State \Return $\mathcal{A}^*$
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+\subsubsection{Codificación de Individuos}
+
+Cada individuo (solución candidata) se codifica como un vector mixto:
+
+\begin{definition}[Codificación del Masterplan]
+Un individuo $\mathbf{x}$ se representa como:
+\begin{equation}
+\mathbf{x} = \left( \underbrace{\mathbf{x}^{pol}}_{\text{Políticas}} \; | \; \underbrace{\mathbf{x}^{src}}_{\text{Fuentes}} \; | \; \underbrace{\mathbf{x}^{pipe}}_{\text{Tuberías}} \; | \; \underbrace{\mathbf{x}^{pump}}_{\text{Bombas}} \; | \; \underbrace{\mathbf{x}^{solar}}_{\text{Solar}} \right)
+\end{equation}
+\end{definition}
+
+La estructura detallada de cada componente es:
+
+\begin{align}
+\mathbf{x}^{pol} &= \left( \alpha_1, \ldots, \alpha_{12}, \; \beta^{NRW}_1, \ldots, \beta^{NRW}_{12}, \; \gamma^{fixed}, \gamma^{var} \right) \in [0,1]^{26} \times \R^2 \\
+\mathbf{x}^{src} &= \left( s_{ij} \right)_{i \in \mathcal{S}, j \in \mathcal{Y}} \in \{0,1\}^{|\mathcal{S}| \times T} \quad \text{(Apertura de fuentes)} \\
+\mathbf{x}^{pipe} &= \left( p_{cj} \right)_{c \in \mathcal{C}, j \in \mathcal{Y}} \in \{0,1,\ldots,|\mathcal{O}_p|\}^{|\mathcal{C}| \times T} \quad \text{(Opción de tubería)} \\
+\mathbf{x}^{pump} &= \left( (q_{sj}, t_{sj}) \right)_{s \in \mathcal{S}, j \in \mathcal{Y}} \in \N \times \{1,\ldots,|\mathcal{O}_q|\} \quad \text{(Cantidad y tipo)} \\
+\mathbf{x}^{solar} &= \left( \kappa_{sj} \right)_{s \in \mathcal{S}, j \in \mathcal{Y}} \in \R_+^{|\mathcal{S}| \times T} \quad \text{(Capacidad instalada)}
+\end{align}
+
+donde $\mathcal{S}$ es el conjunto de fuentes, $\mathcal{C}$ el de conexiones, $\mathcal{Y} = \{1,\ldots,T\}$ los años, y $\mathcal{O}_p$, $\mathcal{O}_q$ las opciones de tuberías y bombas.
+
+\subsubsection{Operadores Genéticos Especializados}
+
+\paragraph{Cruce SBX con Restricciones de Presupuesto}
+
+\begin{equation}
+c_i = \begin{cases}
+0.5[(1+\beta_q)p_{1i} + (1-\beta_q)p_{2i}] & \text{con prob. } 0.5 \\
+0.5[(1-\beta_q)p_{1i} + (1+\beta_q)p_{2i}] & \text{con prob. } 0.5
+\end{cases}
+\end{equation}
+
+donde $\beta_q$ se calcula según la distribución polinomial:
+\begin{equation}
+\beta_q = \begin{cases}
+(2u)^{1/(\eta_c+1)} & \text{si } u \leq 0.5 \\
+(1/(2(1-u)))^{1/(\eta_c+1)} & \text{si } u > 0.5
+\end{cases}
+\end{equation}
+
+\paragraph{Mutación Adaptativa por Componente}
+
+La probabilidad de mutación se adapta según el tipo de gen:
+\begin{equation}
+p_m^{(tipo)} = \begin{cases}
+1/n_{pol} & \text{para genes de política} \\
+1/n_{src} & \text{para genes de fuentes} \\
+1/n_{pipe} & \text{para genes de tuberías} \\
+\min(0.2, 1/n_{pump}) & \text{para genes de bombas (mayor exploración)}
+\end{cases}
+\end{equation}
+
+\paragraph{Operador de Reparación}
+
+\begin{algorithm}[H]
+\caption{Reparación de Factibilidad}
+\begin{algorithmic}[1]
+\Function{RepararFactibilidad}{$\mathbf{x}$}
+    \State \textit{// Reparar restricciones de presupuesto}
+    \If{$\sum_{w} \alpha_w \neq 1$}
+        \State $\alpha_w \leftarrow \alpha_w / \sum_{w'} \alpha_{w'}$ \Comment{Normalizar}
+    \EndIf
+    \State
+    \State \textit{// Reparar secuencia temporal}
+    \For{cada fuente $s \in \mathcal{S}$}
+        \If{$s$ se cierra en año $j$ y se abre en año $j' > j$}
+            \State Marcar $s$ como cerrada para $j' \geq j$ \Comment{No reabrir}
+        \EndIf
+    \EndFor
+    \State
+    \State \textit{// Reparar dependencias de bombas}
+    \For{cada fuente $s \in \mathcal{S}$}
+        \If{$s$ tiene bombas instaladas pero no está abierta}
+            \State Eliminar bombas de $s$
+        \EndIf
+    \EndFor
+    \State
+    \State \textit{// Verificar factibilidad hidráulica básica}
+    \If{\Call{VerificarConectividad}{$\mathbf{x}$} = False}
+        \State \Call{AgregarConexionesMinimas}{$\mathbf{x}$}
+    \EndIf
+    \State
+    \State \Return $\mathbf{x}$
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+% ============================================
+\subsection{Componente 3: Módulo de Robustez}
+
+\subsubsection{Arquitectura del Módulo}
+
+El módulo de robustez evalúa el desempeño de las soluciones bajo múltiples escenarios de incertidumbre.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[
+    scale=0.8,
+    module/.style={rectangle, draw, fill=adaptive!20, minimum width=3cm, minimum height=1cm, font=\small, align=center},
+    arrow/.style={->, thick}
+]
+
+\node[module] (input) at (0,3) {Soluciones Candidatas};
+\node[module] (sampler) at (0,1.5) {Muestreador de Escenarios};
+\node[module] (evaluator) at (4,1.5) {Evaluador Multi-escenario};
+\node[module] (metrics) at (8,1.5) {Calculador de Métricas};
+\node[module] (filter) at (4,0) {Filtro de Robustez};
+\node[module] (output) at (8,0) {Soluciones Robustas};
+
+\draw[arrow] (input) -- (sampler);
+\draw[arrow] (sampler) -- (evaluator);
+\draw[arrow] (evaluator) -- (metrics);
+\draw[arrow] (metrics) -- (filter);
+\draw[arrow] (input) |- (filter);
+\draw[arrow] (filter) -- (output);
+
+\end{tikzpicture}
+\caption{Arquitectura del módulo de robustez}
+\end{figure}
+
+\subsubsection{Algoritmo de Análisis de Robustez}
+
+\begin{algorithm}[H]
+\caption{Análisis de Robustez Multi-Escenario}
+\begin{algorithmic}[1]
+\Require Frente de Pareto $\mathcal{F}^*$, número de escenarios $N_s$, umbrales de robustez $\boldsymbol{\tau}$
+\Ensure Frente robusto $\mathcal{F}^{rob}$
+\State
+\Function{RobustnessModule.Analyze}{$\mathcal{F}^*$, $\Xi$}
+    \State \textit{// Generar escenarios}
+    \State $\mathcal{S} \leftarrow$ \Call{LatinHypercubeSampling}{$\Xi$, $N_s$}
+    \State
+    \State \textit{// Evaluar cada solución en todos los escenarios}
+    \For{cada $\mathbf{x} \in \mathcal{F}^*$}
+        \State $\mathbf{F}_{\mathbf{x}} \leftarrow []$ \Comment{Matriz de desempeño}
+        \For{cada $\xi_s \in \mathcal{S}$}
+            \State $\mathbf{f}_s \leftarrow$ \Call{Evaluar}{$\mathbf{x}$, $\xi_s$}
+            \State $\mathbf{F}_{\mathbf{x}}$.append($\mathbf{f}_s$)
+        \EndFor
+        \State
+        \State \textit{// Calcular métricas de robustez}
+        \State $\mu_{\mathbf{x}} \leftarrow$ mean($\mathbf{F}_{\mathbf{x}}$, axis=0) \Comment{Desempeño esperado}
+        \State $\sigma_{\mathbf{x}} \leftarrow$ std($\mathbf{F}_{\mathbf{x}}$, axis=0) \Comment{Variabilidad}
+        \State $P_{95,\mathbf{x}} \leftarrow$ percentile($\mathbf{F}_{\mathbf{x}}$, 95, axis=0) \Comment{Percentil 95}
+        \State $R_{\max,\mathbf{x}} \leftarrow$ \Call{CalcularRegretMaximo}{$\mathbf{F}_{\mathbf{x}}$, $\mathcal{S}$}
+        \State
+        \State \textit{// Almacenar métricas}
+        \State $\mathbf{x}$.robustness $\leftarrow (\mu_{\mathbf{x}}, \sigma_{\mathbf{x}}, P_{95,\mathbf{x}}, R_{\max,\mathbf{x}})$
+    \EndFor
+    \State
+    \State \textit{// Filtrar soluciones robustas}
+    \State $\mathcal{F}^{rob} \leftarrow \{\mathbf{x} \in \mathcal{F}^* : \text{CV}_{\mathbf{x}} \leq \tau_{CV} \land R_{\max,\mathbf{x}} \leq \tau_R\}$
+    \State
+    \State \Return $\mathcal{F}^{rob}$
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+\subsubsection{Métricas de Robustez Implementadas}
+
+\begin{table}[h]
+\centering
+\caption{Métricas de robustez y sus interpretaciones}
+\begin{tabular}{lll}
+\toprule
+\textbf{Métrica} & \textbf{Fórmula} & \textbf{Interpretación} \\
+\midrule
+Coef. Variación & $CV = \sigma / \mu$ & Estabilidad relativa \\
+Percentil 95 & $P_{95} = F^{-1}(0.95)$ & Peor caso probable \\
+Regret Máximo & $R_{max} = \max_\xi (f(\mathbf{x},\xi) - f^*(\xi))$ & Pérdida máxima vs óptimo \\
+SNR & $SNR = \mu / \sigma$ & Señal vs ruido \\
+Prob. Falla & $P_F = \Pr[f(\mathbf{x},\xi) > \tau]$ & Probabilidad de excedencia \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ============================================
+\subsection{Componente 4: Agente de Aprendizaje por Refuerzo}
+
+\subsubsection{Motivación: ¿Por qué usar RL en BWF?}
+
+El problema BWF tiene una característica especial que lo hace ideal para Reinforcement Learning: es un problema \textbf{secuencial y adaptativo}. Cada 25 años, los participantes pueden \textbf{observar lo que pasó} y \textbf{adaptar su plan}. Esto es exactamente lo que hace un agente de RL: aprende de la experiencia para tomar mejores decisiones.
+
+\begin{table}[h]
+\centering
+\caption{Comparación de metodologías para el problema BWF}
+\label{tab:rl_comparison}
+\begin{tabular}{lll}
+\toprule
+\textbf{Método} & \textbf{Fortaleza} & \textbf{Debilidad en BWF} \\
+\midrule
+MOEA (NSGA-III) & Encuentra buenas soluciones estáticas & No aprende a adaptarse entre etapas \\
+Robust Optimization & Maneja incertidumbre & Asume que la incertidumbre no cambia \\
+Reinforcement Learning & Aprende políticas adaptativas & Necesita muchas simulaciones \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{El RL como ``Cerebro Adaptativo''}
+
+El agente de RL actúa como un \textbf{tomador de decisiones inteligente} que:
+\begin{enumerate}
+    \item \textbf{Observa} el estado actual del sistema
+    \item \textbf{Decide} qué acciones tomar
+    \item \textbf{Recibe} retroalimentación (recompensa)
+    \item \textbf{Aprende} de sus errores y éxitos
+\end{enumerate}
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[
+    scale=0.85,
+    transform shape,
+    block/.style={rectangle, draw, fill=blue!20, minimum width=3cm, minimum height=1.2cm, font=\small, align=center},
+    env/.style={rectangle, draw, fill=green!20, minimum width=3.5cm, minimum height=1.2cm, font=\small, align=center},
+    policy/.style={rectangle, draw, fill=yellow!30, minimum width=3cm, minimum height=1cm, font=\small, align=center},
+    arrow/.style={->, thick, >=stealth}
+]
+
+% Agente RL
+\node[block] (agent) at (0,2) {Agente RL\\(PPO)};
+
+% Simulador
+\node[env] (simulator) at (6,2) {Simulador BWF\\(EPANET)};
+
+% Política
+\node[policy] (policy) at (0,-0.5) {Política Aprendida\\$\pi(a|s)$};
+
+% Flechas
+\draw[arrow] (agent) -- node[above, font=\scriptsize] {Acción $a_t$} (simulator);
+\draw[arrow] (simulator) -- node[below, font=\scriptsize, text width=3cm, align=center] {Estado $s_{t+1}$\\Recompensa $r_t$} (agent);
+\draw[arrow] (agent) -- (policy);
+
+% Caja contenedora
+\begin{scope}[on background layer]
+    \node[fit=(agent)(simulator)(policy), draw, dashed, rounded corners, inner sep=0.5cm, fill=gray!5] {};
+\end{scope}
+
+\node[font=\footnotesize, anchor=south] at (3,3.5) {\textbf{Ciclo de Aprendizaje por Refuerzo en BWF}};
+
+\end{tikzpicture}
+\caption{Ciclo de interacción del agente RL con el simulador BWF}
+\label{fig:rl_cycle}
+\end{figure}
+
+\subsubsection{Formulación MDP para BWF}
+
+\begin{definition}[MDP del Sistema BWF]
+El proceso de decisión de Markov se define por la tupla $(\mathcal{S}, \mathcal{A}, P, R, \gamma)$:
+\end{definition}
+
+\paragraph{Espacio de Estados $\mathcal{S}$}
+
+El estado $s_t$ en el año $t$ se representa como:
+\begin{equation}
+s_t = \left( \underbrace{\mathbf{s}^{infra}_t}_{\text{Infraestructura}}, \underbrace{\mathbf{s}^{fin}_t}_{\text{Finanzas}}, \underbrace{\mathbf{s}^{dem}_t}_{\text{Demanda}}, \underbrace{\mathbf{s}^{env}_t}_{\text{Ambiente}}, \underbrace{\mathbf{s}^{time}_t}_{\text{Tiempo}} \right)
+\end{equation}
+
+donde:
+\begin{align}
+\mathbf{s}^{infra}_t &\in \{0,1\}^{|\mathcal{S}|} \times \R^{|\mathcal{C}|} \times \N^{|\mathcal{S}|} && \text{(Estado de fuentes, tuberías, bombas)} \\
+\mathbf{s}^{fin}_t &\in \R^{12} && \text{(Balance financiero por provincia)} \\
+\mathbf{s}^{dem}_t &\in \R^{|\mathcal{M}|} && \text{(Demanda por municipio)} \\
+\mathbf{s}^{env}_t &\in \R^{3} && \text{(Temperatura, precipitación, precio energía)} \\
+\mathbf{s}^{time}_t &\in \{1,\ldots,75\} \times \{1,2,3\} && \text{(Año, etapa)}
+\end{align}
+
+\paragraph{Espacio de Acciones $\mathcal{A}$}
+
+Las acciones disponibles en cada paso:
+\begin{equation}
+a_t = \left( \mathbf{a}^{src}_t, \mathbf{a}^{pipe}_t, \mathbf{a}^{pump}_t, \mathbf{a}^{solar}_t, \mathbf{a}^{pol}_t \right)
+\end{equation}
+
+\paragraph{Función de Recompensa $R$}
+
+La recompensa multi-objetivo se define como:
+\begin{equation}
+R(s_t, a_t, s_{t+1}) = \boldsymbol{\lambda}^\top \begin{pmatrix}
+-\Delta \text{Deuda}_t \\
+-\text{GHG}_t \\
+\bar{\text{Rel}}_t \\
+-\text{AF}_t
+\end{pmatrix}
+\end{equation}
+
+donde $\boldsymbol{\lambda} \in \Delta^3$ (simplex de dimensión 4) representa las preferencias.
+
+\subsubsection{Representación Detallada del Estado}
+
+El estado captura toda la información relevante para la toma de decisiones:
+
+\begin{lstlisting}[style=yaml, caption={Estructura detallada del estado del sistema}]
+estado:
+  # Infraestructura actual
+  fuentes_abiertas: [1, 0, 1, 1, 0, ...]     # Binario por fuente
+  capacidad_tuberias: [300, 500, 0, 800, ...]  # Diametros instalados (mm)
+  edad_bombas: [5, 12, 3, ...]               # Anos de uso
+  solar_instalado: [100, 0, 500, ...]        # kW por fuente
+  
+  # Situacion financiera
+  balance_por_provincia: [-50M, 30M, -10M, ...]  # EUR
+  deuda_acumulada: [100M, 20M, 80M, ...]
+  
+  # Demanda y servicio
+  demanda_actual: [15M, 8M, 22M, ...]        # m3/ano por municipio
+  confiabilidad: [0.98, 0.95, 0.99, ...]     # Por municipio
+  
+  # Contexto externo
+  precio_energia: 0.15                        # EUR/kWh
+  temperatura_max: 35                         # Celsius
+  ano_actual: 2035
+  etapa: 1                                    # 1, 2, o 3
+\end{lstlisting}
+
+\subsubsection{Representación Detallada de las Acciones}
+
+Las acciones combinan políticas de largo plazo e intervenciones específicas:
+
+\begin{lstlisting}[style=yaml, caption={Estructura detallada de las acciones disponibles}]
+accion:
+  # Politicas (se mantienen hasta cambiar)
+  asignacion_presupuesto: [0.1, 0.15, 0.08, ...]  # Por provincia
+  incremento_precios: 0.03                         # 3% anual
+  presupuesto_nrw: 25000000                        # EUR/ano
+  
+  # Intervenciones (este ano)
+  abrir_fuentes: ["SG0042", "SD001"]
+  cerrar_fuentes: []
+  instalar_tuberias: [("CN089", "PI003")]
+  instalar_bombas: [("SG0042", "PU002", 4)]
+  instalar_solar: [("SG0042", 500)]
+\end{lstlisting}
+
+\subsubsection{Función de Recompensa Multi-Objetivo}
+
+La función de recompensa escalariza los 4 objetivos usando pesos de preferencia:
+
+\begin{algorithm}[H]
+\caption{Cálculo de Recompensa Multi-Objetivo}
+\begin{algorithmic}[1]
+\Function{CalcularRecompensa}{$s_{t+1}$, $s_t$, $\boldsymbol{\lambda}$}
+    \State \textit{// Calcular métricas del año}
+    \State $\Delta\text{Deuda} \leftarrow s_{t+1}.\text{deuda} - s_t.\text{deuda}$
+    \State $\text{GHG} \leftarrow$ \Call{CalcularEmisiones}{$s_{t+1}$}
+    \State $\text{Rel} \leftarrow \min(s_{t+1}.\text{confiabilidad})$
+    \State $\text{AF} \leftarrow \max(s_{t+1}.\text{asequibilidad})$
+    \State
+    \State \textit{// Normalizar métricas}
+    \State $\tilde{\text{Deuda}} \leftarrow -\Delta\text{Deuda} / 10^9$ \Comment{Escala: miles de millones}
+    \State $\tilde{\text{GHG}} \leftarrow -\text{GHG} / 10^6$ \Comment{Escala: megatoneladas}
+    \State $\tilde{\text{Rel}} \leftarrow \text{Rel}$ \Comment{Ya en $[0,1]$}
+    \State $\tilde{\text{AF}} \leftarrow -\text{AF}$ \Comment{Ya en $[0,1]$}
+    \State
+    \State \textit{// Recompensa escalarizada}
+    \State $r \leftarrow \lambda_1 \cdot \tilde{\text{Deuda}} + \lambda_2 \cdot \tilde{\text{GHG}} + \lambda_3 \cdot \tilde{\text{Rel}} + \lambda_4 \cdot \tilde{\text{AF}}$
+    \State
+    \State \Return $r$
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+\subsubsection{Arquitectura de Red Neuronal}
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[
+    scale=0.7,
+    neuron/.style={circle, draw, fill=blue!20, minimum size=0.6cm},
+    layer/.style={rectangle, draw, fill=gray!10, minimum width=2cm, minimum height=3cm},
+    arrow/.style={->, thick}
+]
+
+% Entrada
+\node[layer, minimum height=4cm] (input) at (0,0) {};
+\node[above=0.1cm of input, font=\small] {Estado $s_t$};
+\foreach \y in {-1.5,-0.5,0.5,1.5} {
+    \node[neuron] at (0,\y) {};
+}
+
+% Capas ocultas
+\node[layer, minimum height=3.5cm] (h1) at (3,0) {};
+\node[above=0.1cm of h1, font=\small] {FC 256};
+\foreach \y in {-1.2,-0.4,0.4,1.2} {
+    \node[neuron, fill=green!20] at (3,\y) {};
+}
+
+\node[layer, minimum height=3cm] (h2) at (6,0) {};
+\node[above=0.1cm of h2, font=\small] {FC 128};
+\foreach \y in {-1,0,1} {
+    \node[neuron, fill=green!20] at (6,\y) {};
+}
+
+% Preferencias
+\node[layer, minimum height=1.5cm, fill=yellow!20] (pref) at (3,-3) {};
+\node[below=0.1cm of pref, font=\small] {$\boldsymbol{\lambda}$};
+\node[neuron, fill=yellow!40] at (3,-3) {};
+
+% Salidas
+\node[layer, minimum height=2cm, fill=red!10] (policy) at (9,1) {};
+\node[above=0.1cm of policy, font=\small] {$\pi(a|s,\lambda)$};
+\node[neuron, fill=red!30] at (9,1) {};
+
+\node[layer, minimum height=2cm, fill=purple!10] (value) at (9,-1.5) {};
+\node[above=0.1cm of value, font=\small] {$V(s,\lambda)$};
+\node[neuron, fill=purple!30] at (9,-1.5) {};
+
+% Conexiones
+\draw[arrow] (input) -- (h1);
+\draw[arrow] (h1) -- (h2);
+\draw[arrow] (h2) -- (policy);
+\draw[arrow] (h2) -- (value);
+\draw[arrow] (pref) -- (h1);
+
+\end{tikzpicture}
+\caption{Arquitectura de red para política condicionada en preferencias}
+\end{figure}
+
+\subsubsection{Algoritmo PPO Multi-Objetivo}
+
+\begin{algorithm}[H]
+\caption{PPO Multi-Objetivo para Políticas Adaptativas BWF}
+\begin{algorithmic}[1]
+\Require Parámetros de red $\theta$, tasa de aprendizaje $\alpha$, épocas $K$, horizonte $T$
+\Ensure Política entrenada $\pi_\theta$
+\State
+\Function{RLAgent.Train}{}
+    \State Inicializar redes de política $\pi_\theta$ y valor $V_\phi$
+    \State
+    \For{iteración $= 1, 2, \ldots$}
+        \State \textit{// Muestrear preferencias}
+        \State $\boldsymbol{\lambda} \sim \text{Dirichlet}(\boldsymbol{\alpha})$ \Comment{$\boldsymbol{\alpha} = (1,1,1,1)$}
+        \State
+        \State \textit{// Recolectar trayectorias}
+        \State $\mathcal{D} \leftarrow \emptyset$
+        \For{$t = 1$ to $T$}
+            \State $a_t \sim \pi_\theta(\cdot | s_t, \boldsymbol{\lambda})$
+            \State $s_{t+1}, \mathbf{r}_t \leftarrow$ \Call{Simulator.Step}{$s_t$, $a_t$}
+            \State $r_t \leftarrow \boldsymbol{\lambda}^\top \mathbf{r}_t$ \Comment{Escalarizar recompensa}
+            \State $\mathcal{D} \leftarrow \mathcal{D} \cup \{(s_t, a_t, r_t, s_{t+1}, \boldsymbol{\lambda})\}$
+        \EndFor
+        \State
+        \State \textit{// Calcular ventajas con GAE}
+        \For{cada $(s_t, a_t, r_t, s_{t+1}) \in \mathcal{D}$}
+            \State $\delta_t \leftarrow r_t + \gamma V_\phi(s_{t+1}, \boldsymbol{\lambda}) - V_\phi(s_t, \boldsymbol{\lambda})$
+            \State $\hat{A}_t \leftarrow \sum_{l=0}^{T-t} (\gamma \lambda_{GAE})^l \delta_{t+l}$
+        \EndFor
+        \State
+        \State \textit{// Actualizar política (PPO-Clip)}
+        \For{época $= 1$ to $K$}
+            \For{minibatch $\mathcal{B} \subset \mathcal{D}$}
+                \State $r_t(\theta) \leftarrow \frac{\pi_\theta(a_t|s_t, \boldsymbol{\lambda})}{\pi_{\theta_{old}}(a_t|s_t, \boldsymbol{\lambda})}$
+                \State $L^{CLIP} \leftarrow \frac{1}{|\mathcal{B}|}\sum \min(r_t \hat{A}_t, \text{clip}(r_t, 1\pm\epsilon)\hat{A}_t)$
+                \State $L^{VF} \leftarrow \frac{1}{|\mathcal{B}|}\sum (V_\phi(s_t, \boldsymbol{\lambda}) - \hat{R}_t)^2$
+                \State $\theta \leftarrow \theta + \alpha \nabla_\theta L^{CLIP}$
+                \State $\phi \leftarrow \phi - \alpha \nabla_\phi L^{VF}$
+            \EndFor
+        \EndFor
+    \EndFor
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+\subsubsection{Ejemplo Concreto: Cómo Actúa el Agente RL}
+
+Para ilustrar el funcionamiento del agente, consideremos el siguiente escenario:
+
+\begin{tcolorbox}[colback=green!5,colframe=simulation,title=Escenario: Año 2040 - Mitad de la Etapa 1]
+\textbf{Estado Observado:}
+\begin{itemize}[noitemsep]
+    \item La provincia Noord-Holland tiene confiabilidad = 0.92 (baja)
+    \item La demanda creció más de lo esperado (+8\% vs proyección)
+    \item El precio de la energía subió a 0.20 EUR/kWh
+    \item La fuente principal está al 95\% de su capacidad
+\end{itemize}
+\end{tcolorbox}
+
+\begin{tcolorbox}[colback=blue!5,colframe=optimization,title=Razonamiento del Agente RL]
+``He visto situaciones similares en el entrenamiento. Cuando la confiabilidad baja y la demanda sube, generalmente es mejor abrir una nueva fuente \textbf{AHORA} en lugar de esperar, aunque cueste más.''
+\end{tcolorbox}
+
+\begin{tcolorbox}[colback=yellow!5,colframe=data,title=Acción Decidida]
+\begin{itemize}[noitemsep]
+    \item Abrir fuente de agua subterránea SG0089 (15 Mm$^3$/año)
+    \item Instalar tubería de conexión (diámetro 500mm)
+    \item Aumentar precios un 4\% (en lugar de 3\%) para cubrir costos
+    \item Instalar 200 kW de paneles solares (precio energía alto)
+\end{itemize}
+\end{tcolorbox}
+
+\begin{tcolorbox}[colback=purple!5,colframe=adaptive,title=Resultado después de Simular]
+\begin{itemize}[noitemsep]
+    \item Confiabilidad sube a 0.97 $\checkmark$
+    \item Deuda aumenta moderadamente, pero controlada
+    \item El agente recibe recompensa positiva
+    \item Refuerza esta estrategia para situaciones similares
+\end{itemize}
+\end{tcolorbox}
+
+\subsubsection{Complementariedad entre MOEA y RL}
+
+Es fundamental entender que MOEA y RL \textbf{no son excluyentes}, sino complementarios:
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[
+    scale=0.75,
+    transform shape,
+    box/.style={rectangle, draw, fill=#1!20, minimum width=5.5cm, minimum height=2cm, font=\small, align=left, text width=5cm},
+    arrow/.style={->, thick, >=stealth}
+]
+
+% MOEA Box
+\node[box=blue] (moea) at (-4,0) {
+    \textbf{MOEA (NSGA-III)}\\[2pt]
+    $\bullet$ Genera el PLAN INICIAL\\
+    $\bullet$ Optimiza decisiones ESTÁTICAS\\
+    $\bullet$ Produce un frente de Pareto\\
+    $\bullet$ Responde: ``¿Cuál es el mejor plan posible?''
+};
+
+% RL Box
+\node[box=green] (rl) at (4,0) {
+    \textbf{RL (PPO)}\\[2pt]
+    $\bullet$ Genera REGLAS DE ADAPTACIÓN\\
+    $\bullet$ Aprende CUÁNDO cambiar\\
+    $\bullet$ Produce una POLÍTICA reactiva\\
+    $\bullet$ Responde: ``¿Qué hago si las cosas cambian?''
+};
+
+% Combinación
+\node[rectangle, draw, fill=purple!30, minimum width=8cm, minimum height=1.5cm, font=\small, align=center] (combo) at (0,-3.5) {
+    \textbf{Combinación Óptima:}\\
+    1. MOEA genera el masterplan base $\rightarrow$ 2. RL aprende reglas de adaptación
+};
+
+% Flechas
+\draw[arrow] (moea.south) -- (-4,-2.5) -- (combo.north west);
+\draw[arrow] (rl.south) -- (4,-2.5) -- (combo.north east);
+
+\end{tikzpicture}
+\caption{Complementariedad entre MOEA y RL en la arquitectura de solución}
+\label{fig:moea_vs_rl}
+\end{figure}
+
+\subsubsection{Reglas Aprendidas por el Agente RL}
+
+Después del entrenamiento extensivo, el agente RL internaliza reglas de decisión como:
+
+\begin{table}[h]
+\centering
+\caption{Ejemplos de reglas de decisión aprendidas por el agente RL}
+\label{tab:rl_rules}
+\begin{tabular}{p{6cm}p{6cm}}
+\toprule
+\textbf{Condición (SI...)} & \textbf{Acción (ENTONCES...)} \\
+\midrule
+Confiabilidad $<$ 0.95 Y demanda creciendo $>$ 5\%/año & Acelerar apertura de nuevas fuentes \\
+\addlinespace
+Precio energía $>$ 0.18 EUR/kWh Y solar no instalado & Instalar paneles solares en fuentes principales \\
+\addlinespace
+Deuda $>$ 200M EUR Y etapa $=$ 1 & Aumentar precios agresivamente (mejor temprano) \\
+\addlinespace
+Temperatura máx $>$ 38°C Y fuentes superficiales activas & Preparar fuentes de respaldo (podrían cerrar) \\
+\addlinespace
+Año $=$ inicio de etapa Y observaciones disponibles & Revisar completamente proyecciones de población \\
+\addlinespace
+Balance negativo $>$ 3 años consecutivos & Cerrar fuentes ineficientes, redistribuir \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{Integración del RL en el Pipeline Completo}
+
+El siguiente diagrama muestra cómo el RL se integra en las diferentes fases del framework de solución:
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[
+    scale=0.7,
+    transform shape,
+    phase/.style={rectangle, draw, fill=#1!30, minimum width=4cm, minimum height=1cm, font=\small, align=center},
+    subphase/.style={rectangle, draw, fill=#1!50, minimum width=3.5cm, minimum height=0.7cm, font=\scriptsize, align=center},
+    arrow/.style={->, thick, >=stealth},
+    bigarrow/.style={->, very thick, >=stealth}
+]
+
+% Fase 1: Exploración
+\node[phase=gray] (f1) at (0,6) {FASE 1:\\Exploración (EMA)};
+
+% Fase 2: Optimización
+\node[phase=optimization] (f2) at (0,4) {FASE 2:\\NSGA-III / MOEA/D};
+
+% Fase 3: Robustificación
+\node[phase=adaptive] (f3) at (0,2) {FASE 3:\\Análisis de Robustez};
+
+% Fase 4: RL (destacada)
+\node[phase=simulation, minimum height=3cm, minimum width=5.5cm] (f4) at (0,-1.5) {};
+\node[font=\small\bfseries] at (0,0) {FASE 4: Aprendizaje RL};
+
+% Subcomponentes de RL
+\node[subphase=yellow] (pre) at (0,-0.8) {Pre-training con soluciones MOEA};
+\node[subphase=green] (train) at (0,-1.8) {Entrenamiento PPO (10k episodios)};
+\node[font=\scriptsize] at (0,-2.5) {Resultado: Política adaptativa $\pi(a|s,\lambda)$};
+
+% Flechas principales
+\draw[bigarrow] (f1) -- node[right, font=\scriptsize] {Escenarios} (f2);
+\draw[bigarrow] (f2) -- node[right, font=\scriptsize] {Frente Pareto} (f3);
+\draw[bigarrow] (f3) -- node[right, font=\scriptsize] {Soluciones robustas} (f4.north);
+
+% Salida
+\node[phase=strategic, minimum width=4cm] (out) at (0,-4.5) {Masterplan Final\\+ Política Adaptativa};
+\draw[bigarrow] (f4.south) -- (out);
+
+% Anotaciones
+\node[font=\scriptsize, text=gray, align=left] at (5,4) {
+    MOEA genera:\\
+    ``¿Cuál es el mejor\\
+    plan posible?''
+};
+
+\node[font=\scriptsize, text=gray, align=left] at (5,-1.5) {
+    RL aprende:\\
+    ``¿Qué hago si las\\
+    cosas cambian?''
+};
+
+\end{tikzpicture}
+\caption{Pipeline completo mostrando la integración del RL como Fase 4}
+\label{fig:rl_pipeline}
+\end{figure}
+
+\subsubsection{Resumen: Rol del RL en la Arquitectura}
+
+\begin{table}[h]
+\centering
+\caption{Resumen del rol del Aprendizaje por Refuerzo en BWF}
+\begin{tabular}{ll}
+\toprule
+\textbf{Aspecto} & \textbf{Descripción} \\
+\midrule
+¿Qué hace? & Aprende políticas de adaptación basadas en experiencia simulada \\
+¿Cuándo actúa? & Cuando hay desviaciones del escenario esperado \\
+¿Qué aprende? & Reglas de ``SI estado X, ENTONCES acción Y'' \\
+¿Cómo aprende? & Simulando miles de escenarios y recibiendo recompensas \\
+¿Por qué es útil? & El MOEA no puede anticipar todas las sorpresas; el RL sí \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ============================================
+\subsection{Componente 5: Simulador y Modelo Surrogate}
+
+\subsubsection{Interfaz del Simulador EPANET}
+
+\begin{algorithm}[H]
+\caption{Wrapper del Simulador EPANET}
+\begin{algorithmic}[1]
+\Function{EPANETSimulator.Evaluate}{$\mathbf{x}$, $\xi$, años}
+    \State $\mathbf{F} \leftarrow (0, 0, 0, 0)$ \Comment{Inicializar objetivos}
+    \State $S \leftarrow$ \Call{CargarEstadoInicial}{}
+    \State
+    \For{año $y = 1$ to años}
+        \State \textit{// Aplicar intervenciones del año}
+        \State $S \leftarrow$ \Call{AplicarIntervenciones}{$S$, $\mathbf{x}$, $y$}
+        \State
+        \State \textit{// Actualizar demandas según escenario}
+        \State $D_y \leftarrow$ \Call{CalcularDemanda}{$\xi$, $y$}
+        \State
+        \State \textit{// Ejecutar simulación hidráulica}
+        \State \Call{WNTR.SetDemands}{$D_y$}
+        \State resultados $\leftarrow$ \Call{WNTR.Run}{}
+        \State
+        \State \textit{// Verificar factibilidad}
+        \If{resultados.presiones $<$ mínimo}
+            \State \Return $(\infty, \infty, -\infty, \infty)$ \Comment{Solución infactible}
+        \EndIf
+        \State
+        \State \textit{// Calcular métricas del año}
+        \State $F_1 \leftarrow F_1 +$ \Call{CalcularCostosFinancieros}{$\mathbf{x}$, resultados, $y$}
+        \State $F_2 \leftarrow F_2 +$ \Call{CalcularEmisiones}{$\mathbf{x}$, resultados, $\xi$, $y$}
+        \State $F_3 \leftarrow \min(F_3,$ \Call{CalcularConfiabilidad}{resultados, $D_y$}$)$
+        \State $F_4 \leftarrow \max(F_4,$ \Call{CalcularAsequibilidad}{$\mathbf{x}$, $\xi$, $y$}$)$
+        \State
+        \State \textit{// Actualizar estado del sistema}
+        \State $S \leftarrow$ \Call{EnvejecerInfraestructura}{$S$}
+    \EndFor
+    \State
+    \State \Return $\mathbf{F}$
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+\subsubsection{Modelo Surrogate con Gaussian Process}
+
+\begin{definition}[Gaussian Process Surrogate]
+El modelo surrogate aproxima cada objetivo $f_i$ como:
+\begin{equation}
+\hat{f}_i(\mathbf{x}) \sim \mathcal{GP}(\mu_i(\mathbf{x}), k_i(\mathbf{x}, \mathbf{x}'))
+\end{equation}
+con kernel ARD (Automatic Relevance Determination):
+\begin{equation}
+k(\mathbf{x}, \mathbf{x}') = \sigma_f^2 \exp\left( -\frac{1}{2} \sum_{d=1}^{D} \frac{(x_d - x'_d)^2}{\ell_d^2} \right)
+\end{equation}
+\end{definition}
+
+\begin{algorithm}[H]
+\caption{Gestión del Modelo Surrogate}
+\begin{algorithmic}[1]
+\Function{SurrogateModel.Initialize}{}
+    \State $\mathcal{D} \leftarrow \emptyset$ \Comment{Base de datos de entrenamiento}
+    \State $\text{GP}_1, \ldots, \text{GP}_4 \leftarrow$ \Call{InicializarGPs}{}
+    \State
+    \State \textit{// Diseño inicial con LHS}
+    \State $\mathbf{X}_{init} \leftarrow$ \Call{LatinHypercubeSampling}{$n_{init}$}
+    \For{$\mathbf{x} \in \mathbf{X}_{init}$}
+        \State $\mathbf{f} \leftarrow$ \Call{EPANETSimulator.Evaluate}{$\mathbf{x}$}
+        \State $\mathcal{D} \leftarrow \mathcal{D} \cup \{(\mathbf{x}, \mathbf{f})\}$
+    \EndFor
+    \State \Call{EntrenarGPs}{$\mathcal{D}$}
+\EndFunction
+\State
+\Function{SurrogateModel.Predict}{$\mathbf{x}$}
+    \State $\boldsymbol{\mu} \leftarrow (\mu_1(\mathbf{x}), \ldots, \mu_4(\mathbf{x}))$
+    \State $\boldsymbol{\sigma}^2 \leftarrow (\sigma_1^2(\mathbf{x}), \ldots, \sigma_4^2(\mathbf{x}))$
+    \State \Return $\boldsymbol{\mu}$, $\boldsymbol{\sigma}^2$
+\EndFunction
+\State
+\Function{SurrogateModel.AcquisitionValue}{$\mathbf{x}$}
+    \State $\boldsymbol{\mu}, \boldsymbol{\sigma}^2 \leftarrow$ \Call{Predict}{$\mathbf{x}$}
+    \State \textit{// Expected Hypervolume Improvement}
+    \State $EHVI \leftarrow$ \Call{CalcularEHVI}{$\boldsymbol{\mu}$, $\boldsymbol{\sigma}$, $\mathcal{F}_{current}$}
+    \State \Return $EHVI$
+\EndFunction
+\State
+\Function{SurrogateModel.Update}{$\mathbf{x}_{new}$, $\mathbf{f}_{new}$}
+    \State $\mathcal{D} \leftarrow \mathcal{D} \cup \{(\mathbf{x}_{new}, \mathbf{f}_{new})\}$
+    \If{$|\mathcal{D}| \mod n_{retrain} = 0$}
+        \State \Call{ReentrenarGPs}{$\mathcal{D}$}
+    \Else
+        \State \Call{ActualizaciónIncremental}{$\mathbf{x}_{new}$, $\mathbf{f}_{new}$}
+    \EndIf
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+% ============================================
+% SECCIÓN 3: DESCOMPOSICIÓN MULTI-ESCALA Y MULTI-ETAPA
+% ============================================
+\section{Descomposición Multi-Escala y Multi-Etapa}
+
+El problema BWF presenta dos dimensiones de complejidad que requieren tratamiento especial: la \textbf{escala espacial} (desde nivel nacional hasta municipal) y la \textbf{escala temporal} (75 años divididos en 3 etapas). Esta sección describe cómo la arquitectura maneja estas dimensiones.
+
+\subsection{Jerarquía Espacial: Multi-Escala}
+
+El sistema de agua de los Países Bajos se organiza en tres niveles espaciales con diferentes responsabilidades de decisión:
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[
+    scale=0.8,
+    transform shape,
+    national/.style={rectangle, draw, fill=strategic!40, minimum width=6cm, minimum height=1.2cm, font=\small\bfseries, align=center},
+    provincial/.style={rectangle, draw, fill=optimization!40, minimum width=2.5cm, minimum height=1cm, font=\scriptsize, align=center},
+    municipal/.style={rectangle, draw, fill=simulation!40, minimum width=1.5cm, minimum height=0.8cm, font=\tiny, align=center},
+    arrow/.style={->, thick, >=stealth}
+]
+
+% Nivel Nacional
+\node[national] (nat) at (0,5) {NIVEL NACIONAL\\(Países Bajos)};
+
+% Nivel Provincial
+\node[provincial] (p1) at (-5,2.5) {Utrecht\\(UT)};
+\node[provincial] (p2) at (-2.5,2.5) {N-Holland\\(NH)};
+\node[provincial] (p3) at (0,2.5) {Z-Holland\\(ZH)};
+\node[provincial] (p4) at (2.5,2.5) {Limburg\\(LI)};
+\node[provincial] (p5) at (5,2.5) {...x12};
+
+% Nivel Municipal (ejemplo para Utrecht)
+\node[municipal] (m1) at (-6,0.5) {Mun 1};
+\node[municipal] (m2) at (-5,0.5) {Mun 2};
+\node[municipal] (m3) at (-4,0.5) {Mun 3};
+
+% Flechas
+\draw[arrow] (nat) -- (p1);
+\draw[arrow] (nat) -- (p2);
+\draw[arrow] (nat) -- (p3);
+\draw[arrow] (nat) -- (p4);
+\draw[arrow] (nat) -- (p5);
+\draw[arrow] (p1) -- (m1);
+\draw[arrow] (p1) -- (m2);
+\draw[arrow] (p1) -- (m3);
+
+% Etiquetas de decisiones
+\node[font=\scriptsize, text=strategic, align=left] at (7,5) {
+    Decisiones:\\
+    $\bullet$ Presupuesto total\\
+    $\bullet$ Políticas nacionales\\
+    $\bullet$ Transferencias
+};
+
+\node[font=\scriptsize, text=optimization, align=left] at (7,2.5) {
+    Decisiones:\\
+    $\bullet$ Qué fuentes abrir\\
+    $\bullet$ Qué tuberías instalar\\
+    $\bullet$ Presupuesto NRW
+};
+
+\node[font=\scriptsize, text=simulation, align=left] at (7,0.5) {
+    Resultados:\\
+    $\bullet$ Demanda satisfecha\\
+    $\bullet$ Confiabilidad\\
+    $\bullet$ Asequibilidad
+};
+
+\end{tikzpicture}
+\caption{Jerarquía espacial del problema BWF: Nacional $\rightarrow$ Provincial $\rightarrow$ Municipal}
+\label{fig:spatial_hierarchy}
+\end{figure}
+
+\subsubsection{Variables de Decisión por Escala}
+
+\begin{table}[h]
+\centering
+\caption{Variables de decisión según nivel espacial}
+\label{tab:scale_variables}
+\begin{tabular}{lll}
+\toprule
+\textbf{Nivel} & \textbf{Variables} & \textbf{Descripción} \\
+\midrule
+\multirow{3}{*}{Nacional} 
+& $B_{total}$ & Presupuesto total disponible \\
+& $\boldsymbol{\alpha} = (\alpha_1, \ldots, \alpha_{12})$ & Asignación a provincias ($\sum \alpha_i = 1$) \\
+& $(\gamma^{fix}, \gamma^{var})$ & Política de incremento de precios \\
+\midrule
+\multirow{4}{*}{Provincial}
+& $\mathbf{s}_w \in \{0,1\}^{|\mathcal{S}_w|}$ & Fuentes activas en provincia $w$ \\
+& $\mathbf{p}_w \in \{0,\ldots,K\}^{|\mathcal{C}_w|}$ & Opciones de tubería por conexión \\
+& $\mathbf{q}_w \in \N^{|\mathcal{S}_w|}$ & Bombas instaladas por fuente \\
+& $\boldsymbol{\kappa}_w \in \R_+^{|\mathcal{S}_w|}$ & Capacidad solar por fuente \\
+\midrule
+\multirow{3}{*}{Municipal}
+& $D_m(t)$ & Demanda del municipio $m$ en año $t$ \\
+& $\text{Rel}_m(t)$ & Confiabilidad del servicio \\
+& $\text{AF}_m(t)$ & Fracción de asequibilidad \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Estructura Temporal: Multi-Etapa}
+
+El horizonte de 75 años se divide en 3 etapas de 25 años cada una, con diferentes niveles de incertidumbre:
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[
+    scale=0.75,
+    transform shape,
+    stage/.style={rectangle, draw, fill=#1, minimum width=4.5cm, minimum height=2cm, font=\small, align=center},
+    arrow/.style={->, thick, >=stealth}
+]
+
+% Timeline
+\draw[very thick, gray] (0,0) -- (15,0);
+\foreach \x/\y in {0/2025, 5/2050, 10/2075, 15/2100} {
+    \draw[thick] (\x,0.15) -- (\x,-0.15) node[below, font=\footnotesize] {\y};
+}
+
+% Etapas
+\node[stage=strategic!30] (e1) at (2.5,2) {
+    \textbf{ETAPA 1}\\
+    2025-2050\\[3pt]
+    Incertidumbre: ALTA\\
+    (No hay observaciones)
+};
+
+\node[stage=optimization!30] (e2) at (7.5,2) {
+    \textbf{ETAPA 2}\\
+    2050-2075\\[3pt]
+    Incertidumbre: MEDIA\\
+    (25 años de datos)
+};
+
+\node[stage=simulation!30] (e3) at (12.5,2) {
+    \textbf{ETAPA 3}\\
+    2075-2100\\[3pt]
+    Incertidumbre: BAJA\\
+    (50 años de datos)
+};
+
+% Flechas de transición
+\draw[arrow, dashed, purple, thick] (e1.east) -- node[above, font=\scriptsize] {Observar + Revisar} (e2.west);
+\draw[arrow, dashed, purple, thick] (e2.east) -- node[above, font=\scriptsize] {Observar + Revisar} (e3.west);
+
+% Puntos de decisión
+\node[circle, fill=orange, minimum size=0.4cm] at (0,0) {};
+\node[circle, fill=orange, minimum size=0.4cm] at (5,0) {};
+\node[circle, fill=orange, minimum size=0.4cm] at (10,0) {};
+
+\node[font=\scriptsize, orange] at (2.5,-0.8) {Puntos de Revisión del Masterplan};
+
+\end{tikzpicture}
+\caption{Estructura temporal multi-etapa con puntos de revisión}
+\label{fig:temporal_structure}
+\end{figure}
+
+\subsubsection{Información Disponible por Etapa}
+
+\begin{table}[h]
+\centering
+\caption{Información disponible y acciones posibles en cada etapa}
+\begin{tabular}{llll}
+\toprule
+\textbf{Etapa} & \textbf{Información Disponible} & \textbf{Acciones} & \textbf{Estrategia} \\
+\midrule
+Etapa 1 & Solo proyecciones iniciales & Masterplan completo & Robustez, opciones abiertas \\
+Etapa 2 & 25 años de datos reales & Revisión del masterplan & Actualizar proyecciones \\
+Etapa 3 & 50 años de datos reales & Revisión final & Optimizar para cierre \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Arquitectura Integrada Multi-Escala + Multi-Etapa}
+
+La arquitectura completa integra ambas dimensiones mediante una estructura jerárquica de coordinación:
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[
+    scale=0.65,
+    transform shape,
+    dapp/.style={rectangle, draw, fill=strategic!40, minimum width=3cm, minimum height=0.9cm, font=\scriptsize, align=center},
+    moea/.style={rectangle, draw, fill=optimization!40, minimum width=2.5cm, minimum height=0.8cm, font=\scriptsize, align=center},
+    rl/.style={rectangle, draw, fill=adaptive!40, minimum width=7cm, minimum height=1.2cm, font=\small, align=center},
+    sim/.style={rectangle, draw, fill=simulation!40, minimum width=7cm, minimum height=0.9cm, font=\scriptsize, align=center},
+    arrow/.style={->, thick, >=stealth}
+]
+
+% Etiquetas de etapas
+\node[font=\small\bfseries] at (0,7) {ETAPA 1};
+\node[font=\small\bfseries] at (5,7) {ETAPA 2};
+\node[font=\small\bfseries] at (10,7) {ETAPA 3};
+
+% DAPP Managers
+\node[dapp] (d1) at (0,6) {DAPP Manager};
+\node[dapp] (d2) at (5,6) {DAPP (actualizado)};
+\node[dapp] (d3) at (10,6) {DAPP (actualizado)};
+
+% MOEA por provincia
+\node[moea] (m1) at (0,4.5) {NSGA-III $\times$12};
+\node[moea] (m2) at (5,4.5) {Re-optimizar};
+\node[moea] (m3) at (10,4.5) {Re-optimizar};
+
+% Agente RL
+\node[rl] (rl) at (5,2.5) {Agente RL (PPO Multi-objetivo)};
+
+% Simulador
+\node[sim] (sim) at (5,0.8) {Simulador EPANET + Modelo Financiero};
+
+% Flechas verticales
+\draw[arrow] (d1) -- node[left, font=\tiny] {Pathways} (m1);
+\draw[arrow] (d2) -- node[left, font=\tiny] {Pathways} (m2);
+\draw[arrow] (d3) -- node[left, font=\tiny] {Pathways} (m3);
+
+% Flechas horizontales (transiciones)
+\draw[arrow, dashed, purple] (d1) -- node[above, font=\tiny] {Obs.} (d2);
+\draw[arrow, dashed, purple] (d2) -- node[above, font=\tiny] {Obs.} (d3);
+
+% Conexiones al RL
+\draw[arrow] (m1) -- (rl);
+\draw[arrow] (m2) -- (rl);
+\draw[arrow] (m3) -- (rl);
+
+% Conexión al simulador
+\draw[arrow] (rl) -- node[right, font=\tiny] {Acciones} (sim);
+\draw[arrow] (sim.east) -- ++(1,0) |- node[right, font=\tiny, pos=0.25] {Estado, Recompensa} (rl.east);
+
+% Marco exterior
+\begin{scope}[on background layer]
+    \node[fit=(d1)(d2)(d3)(m1)(m2)(m3)(rl)(sim), draw, dashed, rounded corners, inner sep=0.4cm, fill=gray!5] {};
+\end{scope}
+
+\end{tikzpicture}
+\caption{Arquitectura integrada mostrando la interacción multi-escala y multi-etapa}
+\label{fig:integrated_architecture}
+\end{figure}
+
+\subsection{Coordinación Jerárquica: Descomposición de Benders}
+
+Para manejar la complejidad de la optimización multi-escala, se emplea una estrategia de \textbf{descomposición jerárquica} inspirada en la descomposición de Benders:
+
+\begin{algorithm}[H]
+\caption{Coordinación Multi-Escala con Descomposición Jerárquica}
+\begin{algorithmic}[1]
+\Require Problema maestro (nacional), subproblemas (provinciales)
+\Ensure Solución coordinada $(\boldsymbol{\alpha}^*, \{\mathbf{x}_w^*\}_{w=1}^{12})$
+\State
+\Function{CoordinaciónJerárquica}{}
+    \State $\boldsymbol{\alpha}^{(0)} \leftarrow$ \Call{AsignaciónInicial}{} \Comment{Heurística proporcional a población}
+    \State $k \leftarrow 0$
+    \State
+    \Repeat
+        \State \textit{// ===== NIVEL PROVINCIAL (Subproblemas en paralelo) =====}
+        \For{cada provincia $w \in \{1, \ldots, 12\}$ \textbf{en paralelo}}
+            \State $B_w \leftarrow \alpha_w^{(k)} \cdot B_{total}$ \Comment{Presupuesto asignado}
+            \State $\mathbf{x}_w^{(k)}, \mathbf{f}_w^{(k)}, \boldsymbol{\mu}_w^{(k)} \leftarrow$ \Call{MOEAEngine.Optimize}{$w$, $B_w$}
+            \State \Comment{$\boldsymbol{\mu}_w$ = precios sombra de restricciones de presupuesto}
+        \EndFor
+        \State
+        \State \textit{// ===== NIVEL NACIONAL (Problema Maestro) =====}
+        \State \textit{// Agregar resultados provinciales}
+        \State $\mathbf{F}^{(k)} \leftarrow \sum_{w=1}^{12} \mathbf{f}_w^{(k)}$ \Comment{Objetivos agregados}
+        \State
+        \State \textit{// Verificar factibilidad global}
+        \If{alguna provincia no cumple objetivos mínimos}
+            \State \textit{// Generar corte de Benders}
+            \State $\boldsymbol{\alpha}^{(k+1)} \leftarrow$ \Call{AjustarAsignación}{$\boldsymbol{\alpha}^{(k)}$, $\boldsymbol{\mu}$}
+        \Else
+            \State $\boldsymbol{\alpha}^{(k+1)} \leftarrow \boldsymbol{\alpha}^{(k)}$
+        \EndIf
+        \State
+        \State $k \leftarrow k + 1$
+    \Until{$\|\boldsymbol{\alpha}^{(k)} - \boldsymbol{\alpha}^{(k-1)}\| < \epsilon$ \textbf{o} $k > k_{max}$}
+    \State
+    \State \Return $\boldsymbol{\alpha}^{(k)}, \{\mathbf{x}_w^{(k)}\}_{w=1}^{12}$
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Flujo de Decisiones entre Escalas y Etapas}
+
+El siguiente diagrama muestra cómo fluye la información entre los diferentes niveles espaciales a lo largo de las etapas temporales:
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[
+    scale=0.7,
+    transform shape,
+    decision/.style={rectangle, draw, fill=#1!30, minimum width=2.2cm, minimum height=0.7cm, font=\tiny, align=center},
+    arrow/.style={->, thick, >=stealth},
+    feedback/.style={->, dashed, thick, >=stealth, blue}
+]
+
+% Encabezados
+\node[font=\small\bfseries] at (-2,5) {Nivel};
+\node[font=\small\bfseries] at (2,5) {Etapa 1};
+\node[font=\small\bfseries] at (6,5) {Etapa 2};
+\node[font=\small\bfseries] at (10,5) {Etapa 3};
+
+% Nivel Nacional
+\node[font=\scriptsize, text=strategic] at (-2,4) {Nacional};
+\node[decision=strategic] (n1) at (2,4) {Presupuestos\\Políticas};
+\node[decision=strategic] (n2) at (6,4) {Revisar\\Presupuestos};
+\node[decision=strategic] (n3) at (10,4) {Ajuste\\Final};
+
+% Nivel Provincial
+\node[font=\scriptsize, text=optimization] at (-2,2.5) {Provincial};
+\node[decision=optimization] (p1) at (2,2.5) {Masterplan\\Infraestructura};
+\node[decision=optimization] (p2) at (6,2.5) {Re-optimizar\\con obs.};
+\node[decision=optimization] (p3) at (10,2.5) {Re-optimizar\\con obs.};
+
+% Nivel Municipal
+\node[font=\scriptsize, text=simulation] at (-2,1) {Municipal};
+\node[decision=simulation] (m1) at (2,1) {Simular\\demanda};
+\node[decision=simulation] (m2) at (6,1) {Simular\\demanda};
+\node[decision=simulation] (m3) at (10,1) {Simular\\demanda};
+
+% Flechas descendentes (decisiones)
+\draw[arrow] (n1) -- (p1);
+\draw[arrow] (n2) -- (p2);
+\draw[arrow] (n3) -- (p3);
+\draw[arrow] (p1) -- (m1);
+\draw[arrow] (p2) -- (m2);
+\draw[arrow] (p3) -- (m3);
+
+% Flechas horizontales (transiciones)
+\draw[arrow, purple, thick] (n1) -- (n2);
+\draw[arrow, purple, thick] (n2) -- (n3);
+\draw[arrow, purple, thick] (p1) -- (p2);
+\draw[arrow, purple, thick] (p2) -- (p3);
+
+% Feedback ascendente
+\draw[feedback] (m1.south) -- ++(0,-0.3) -- ++(2,0) |- (p2.west);
+\draw[feedback] (m2.south) -- ++(0,-0.3) -- ++(2,0) |- (p3.west);
+\draw[feedback] (p1.north east) -- ++(0.5,0.3) |- (n2.west);
+\draw[feedback] (p2.north east) -- ++(0.5,0.3) |- (n3.west);
+
+% Leyenda
+\node[font=\tiny] at (6,-0.5) {$\rightarrow$ Decisiones \quad \textcolor{purple}{$\rightarrow$} Transición temporal \quad \textcolor{blue}{$\dashrightarrow$} Feedback (observaciones)};
+
+\end{tikzpicture}
+\caption{Flujo de decisiones y feedback entre escalas espaciales y etapas temporales}
+\label{fig:decision_flow}
+\end{figure}
+
+\subsection{Política Adaptativa del RL para Multi-Etapa}
+
+El agente RL debe comportarse de manera diferente según la etapa actual:
+
+\begin{algorithm}[H]
+\caption{Política RL Adaptativa por Etapa}
+\begin{algorithmic}[1]
+\Function{PoliticaRL.SeleccionarAccion}{estado $s$, preferencias $\boldsymbol{\lambda}$}
+    \State
+    \If{$s.\text{es\_inicio\_etapa}$}
+        \State \textit{// PUNTO DE DECISIÓN MAYOR: revisar todo el plan}
+        \State \Return \Call{DecidirRevisionMasterplan}{$s$, $\boldsymbol{\lambda}$}
+    \Else
+        \State \textit{// Decisión incremental: ajustes menores}
+        \State \Return \Call{DecidirAjusteAnual}{$s$, $\boldsymbol{\lambda}$}
+    \EndIf
+\EndFunction
+\State
+\Function{DecidirRevisionMasterplan}{estado $s$, preferencias $\boldsymbol{\lambda}$}
+    \State \textit{// Al inicio de cada etapa, actualizar proyecciones con datos observados}
+    \If{$s.\text{etapa} > 1$}
+        \State $\Xi_{new} \leftarrow$ \Call{ActualizarProyecciones}{$s.\text{obs\_poblacion}$, $s.\text{obs\_demanda}$}
+    \Else
+        \State $\Xi_{new} \leftarrow \Xi_0$ \Comment{Proyecciones iniciales}
+    \EndIf
+    \State
+    \State \textit{// Reoptimizar masterplan con nueva información}
+    \State $\mathcal{M}_{new} \leftarrow$ \Call{ReoptimizarMasterplan}{$s.\text{infraestructura}$, $\Xi_{new}$}
+    \State
+    \State \Return $\mathcal{M}_{new}$
+\EndFunction
+\State
+\Function{DecidirAjusteAnual}{estado $s$, preferencias $\boldsymbol{\lambda}$}
+    \State \textit{// Verificar si hay desviaciones significativas}
+    \If{\Call{DetectarDesviacion}{$s$}}
+        \State \Return \Call{AccionCorrectiva}{$s$, $\boldsymbol{\lambda}$}
+    \Else
+        \State \Return \Call{SeguirMasterplan}{$s$}
+    \EndIf
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Resumen: Integración de Escalas}
+
+\begin{table}[h]
+\centering
+\caption{Resumen de la integración multi-escala y multi-etapa}
+\begin{tabular}{lll}
+\toprule
+\textbf{Aspecto} & \textbf{Multi-Escala} & \textbf{Multi-Etapa} \\
+\midrule
+Definición & Jerarquía espacial & División temporal en 3 períodos \\
+Niveles & Nacional $\rightarrow$ Provincial $\rightarrow$ Municipal & Etapa 1, 2, 3 (25 años c/u) \\
+Método & Descomposición jerárquica (Benders) & DAPP + Puntos de revisión \\
+Rol del RL & Coordina entre niveles & Decide cuándo/cómo adaptar \\
+Rol del MOEA & Optimiza cada subproblema provincial & Re-optimiza al inicio de cada etapa \\
+Rol del simulador & Evalúa a nivel municipal & Simula año a año, revela incertidumbre \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ============================================
+% SECCIÓN 4: FLUJOS DE INFORMACIÓN
+% ============================================
+\section{Flujos de Información y Comunicación entre Componentes}
+
+\subsection{Diagrama de Secuencia Principal}
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[
+    scale=0.65,
+    transform shape,
+    actor/.style={rectangle, draw, fill=gray!20, minimum width=2cm, minimum height=0.8cm, font=\footnotesize},
+    lifeline/.style={dashed, gray},
+    message/.style={->, thick},
+    return/.style={->, dashed}
+]
+
+% Actores
+\node[actor] (coord) at (0,10) {Coordinador};
+\node[actor] (moea) at (4,10) {MOEA};
+\node[actor] (robust) at (8,10) {Robustez};
+\node[actor] (sim) at (12,10) {Simulador};
+\node[actor] (surr) at (16,10) {Surrogate};
+
+% Líneas de vida
+\foreach \x in {0,4,8,12,16} {
+    \draw[lifeline] (\x,9.5) -- (\x,0);
+}
+
+% Mensajes
+\draw[message] (0,9) -- node[above, font=\scriptsize] {1: iniciarOptimización()} (4,9);
+\draw[message] (4,8.5) -- node[above, font=\scriptsize] {2: generarPoblación()} (4,8.5);
+\draw[message] (4,8) -- node[above, font=\scriptsize] {3: evaluar(x)} (12,8);
+\draw[message] (12,7.5) -- node[above, font=\scriptsize] {4: simularEPANET()} (12,7.5);
+\draw[return] (12,7) -- node[above, font=\scriptsize] {5: f(x)} (4,7);
+\draw[message] (4,6.5) -- node[above, font=\scriptsize] {6: actualizarDatos(x,f)} (16,6.5);
+\draw[message] (4,6) -- node[above, font=\scriptsize] {7: predecir(x')} (16,6);
+\draw[return] (16,5.5) -- node[above, font=\scriptsize] {8: $\hat{f}$(x')} (4,5.5);
+\draw[message] (4,5) -- node[above, font=\scriptsize] {9: frentePareto()} (0,5);
+\draw[message] (0,4.5) -- node[above, font=\scriptsize] {10: analizarRobustez(F*)} (8,4.5);
+\draw[message] (8,4) -- node[above, font=\scriptsize] {11: evaluarEscenarios()} (12,4);
+\draw[return] (12,3.5) -- node[above, font=\scriptsize] {12: métricas} (8,3.5);
+\draw[return] (8,3) -- node[above, font=\scriptsize] {13: F\_rob} (0,3);
+\draw[message] (0,2.5) -- node[above, font=\scriptsize] {14: seleccionarPathway()} (0,2.5);
+\draw[return] (0,2) -- node[above, font=\scriptsize] {15: masterplan} (0,2);
+
+\end{tikzpicture}
+\caption{Diagrama de secuencia de una iteración de optimización}
+\end{figure}
+
+\subsection{Interfaces de Comunicación}
+
+\begin{table}[h]
+\centering
+\caption{Especificación de interfaces entre componentes}
+\begin{tabular}{llll}
+\toprule
+\textbf{Origen} & \textbf{Destino} & \textbf{Interfaz} & \textbf{Datos} \\
+\midrule
+Coordinador & MOEA & \texttt{optimize(config)} & Parámetros, pathways \\
+MOEA & Simulador & \texttt{evaluate(x)} & Solución codificada \\
+Simulador & MOEA & \texttt{return f(x)} & Vector 4D de objetivos \\
+MOEA & Surrogate & \texttt{update(x, f)} & Par (solución, fitness) \\
+Surrogate & MOEA & \texttt{predict(x)} & $(\mu, \sigma^2)$ \\
+Coordinador & Robustez & \texttt{analyze(F*)} & Frente de Pareto \\
+Robustez & Simulador & \texttt{evaluate\_batch(X, S)} & Lote de evaluaciones \\
+Robustez & Coordinador & \texttt{return F\_rob} & Frente robusto + métricas \\
+Coordinador & RL Agent & \texttt{update(obs)} & Observaciones de etapa \\
+RL Agent & Coordinador & \texttt{suggest\_action(s)} & Acción recomendada \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Estructuras de Datos Compartidas}
+
+\subsubsection{Estructura de Solución}
+
+\begin{lstlisting}[style=yaml, caption={Estructura YAML de una solución (masterplan parcial)}]
+solution:
+  id: "SOL-2026-001"
+  created: "2026-01-15T10:30:00Z"
+  
+  policies:
+    budget_allocation:
+      policy: "CUSTOM"
+      weights:
+        NH: 0.15  # Noord-Holland
+        ZH: 0.18  # Zuid-Holland
+        NB: 0.12  # Noord-Brabant
+        # ... otras provincias
+    
+    pricing:
+      fixed_increase: 0.03
+      variable_increase: 0.02
+    
+    nrw_reduction:
+      budget: 50000000
+      policy: "BY_LEAK_CLASS"
+  
+  interventions:
+    - year: 2026
+      utility: "NH"
+      actions:
+        - type: "OPEN_SOURCE"
+          source_id: "SG0042"
+          capacity: 15000000  # m3/year
+        - type: "INSTALL_PIPE"
+          connection_id: "CN0123"
+          pipe_option: "PI005"
+        - type: "INSTALL_SOLAR"
+          source_id: "SG0042"
+          capacity: 500  # kW
+    
+    - year: 2027
+      utility: "ZH"
+      actions:
+        - type: "OPEN_SOURCE"
+          source_id: "SD001"  # Desalination
+          capacity: 25000000
+  
+  fitness:
+    F1_debt: 125000000
+    F2_emissions: 45000  # tonnes CO2eq
+    F3_reliability: 0.987
+    F4_affordability: 0.042
+  
+  robustness:
+    CV: [0.12, 0.08, 0.03, 0.15]
+    P95: [180000000, 52000, 0.965, 0.058]
+    max_regret: 0.18
+\end{lstlisting}
+
+\subsubsection{Estructura de Escenario}
+
+\begin{lstlisting}[style=yaml, caption={Estructura de un escenario de incertidumbre}]
+scenario:
+  id: "SCN-001"
+  
+  population:
+    model: "COMPOUND_GROWTH"
+    parameters:
+      base_year: 2025
+      growth_rates:
+        NH: {mean: 0.008, std: 0.003}
+        ZH: {mean: 0.010, std: 0.004}
+        # ...
+      
+  climate:
+    temperature:
+      trend: 0.03  # C/year
+      variability: 0.5
+    precipitation:
+      trend: -0.01  # fraction/year
+      variability: 0.15
+  
+  energy:
+    grid_price:
+      base: 0.15  # EUR/kWh
+      trend: 0.02
+    emission_factor:
+      base: 0.4  # kg CO2/kWh
+      trend: -0.02
+    solar_cost:
+      base: 800  # EUR/kW
+      trend: -0.05
+  
+  demand:
+    per_capita:
+      base: 120  # L/person/day
+      trend: -0.005
+    industrial_fraction:
+      base: 0.25
+      trend: 0.01
+\end{lstlisting}
+
+% ============================================
+% SECCIÓN 5: ALGORITMO MAESTRO
+% ============================================
+\section{Algoritmo Maestro Completo}
+
+\subsection{Pseudocódigo del Framework Integrado}
+
+\begin{algorithm}[H]
+\caption{Framework Integrado BWF - Algoritmo Maestro}
+\begin{algorithmic}[1]
+\Require Configuración $\mathcal{C}$, datos del sistema $\mathcal{D}_{sys}$
+\Ensure Masterplan óptimo robusto $\mathcal{M}^*$
+\State
+\Procedure{BWF\_Framework.Run}{}
+    \State \textit{// ===== FASE 1: INICIALIZACIÓN =====}
+    \State $S_0 \leftarrow$ \Call{CargarEstadoInicial}{$\mathcal{D}_{sys}$}
+    \State $\Xi \leftarrow$ \Call{CargarEspacioIncertidumbre}{$\mathcal{D}_{sys}$}
+    \State \Call{SurrogateModel.Initialize}{}
+    \State \Call{RLAgent.Initialize}{}
+    \State
+    \State \textit{// ===== FASE 2: ANÁLISIS EXPLORATORIO =====}
+    \State $\mathcal{S}_{exp} \leftarrow$ \Call{LHS}{$\Xi$, $N_{exp}=1000$}
+    \State $\mathcal{A}_{base} \leftarrow$ \Call{DefinirAccionesBase}{}
+    \State
+    \For{acción $a \in \mathcal{A}_{base}$}
+        \State $\mathbf{F}_a \leftarrow$ \Call{EvaluarEnEscenarios}{$a$, $\mathcal{S}_{exp}$}
+        \State $\mathcal{V}_a \leftarrow$ \Call{PRIM.BumpHunt}{$\mathbf{F}_a$, umbral\_falla}
+    \EndFor
+    \State $\mathcal{ATP} \leftarrow$ \Call{IdentificarATPs}{$\{\mathcal{V}_a\}$}
+    \State
+    \State \textit{// ===== FASE 3: DISEÑO DE PATHWAYS =====}
+    \State $\mathcal{P} \leftarrow$ \Call{GenerarPathways}{$\mathcal{A}_{base}$, $\mathcal{ATP}$}
+    \State $\mathcal{P} \leftarrow$ \Call{PodaPathwaysInfactibles}{$\mathcal{P}$}
+    \State
+    \State \textit{// ===== FASE 4: OPTIMIZACIÓN MULTI-OBJETIVO =====}
+    \State $\mathcal{F}^* \leftarrow \emptyset$
+    \For{pathway $p \in \mathcal{P}$}
+        \State \textit{// Configurar MOEA para este pathway}
+        \State config $\leftarrow$ \Call{ConfigurarMOEA}{$p$, $\mathcal{C}$}
+        \State
+        \State \textit{// Ejecutar optimización con surrogate-assisted}
+        \State $\mathcal{F}^*_p \leftarrow$ \Call{MOEAEngine.OptimizeWithSurrogate}{config, $S_0$, $\Xi$}
+        \State
+        \State \textit{// Combinar frentes}
+        \State $\mathcal{F}^* \leftarrow$ \Call{MergeNonDominated}{$\mathcal{F}^*$, $\mathcal{F}^*_p$}
+    \EndFor
+    \State
+    \State \textit{// ===== FASE 5: ANÁLISIS DE ROBUSTEZ =====}
+    \State $\mathcal{S}_{rob} \leftarrow$ \Call{LHS}{$\Xi$, $N_{rob}=500$}
+    \State $\mathcal{F}^{rob} \leftarrow$ \Call{RobustnessModule.Analyze}{$\mathcal{F}^*$, $\mathcal{S}_{rob}$}
+    \State
+    \State \textit{// Filtrar por criterios de robustez}
+    \State $\mathcal{F}^{filter} \leftarrow \{x \in \mathcal{F}^{rob} : CV(x) \leq 0.2 \land R_{max}(x) \leq 0.25\}$
+    \State
+    \State \textit{// ===== FASE 6: REFINAMIENTO CON RL =====}
+    \State \textit{// Entrenar política adaptativa basada en mejores soluciones}
+    \State \Call{RLAgent.PretrainFromSolutions}{$\mathcal{F}^{filter}$}
+    \State
+    \For{episodio $= 1$ to $N_{RL}$}
+        \State $\boldsymbol{\lambda} \sim$ Dirichlet$(1,1,1,1)$
+        \State \Call{RLAgent.TrainEpisode}{$S_0$, $\Xi$, $\boldsymbol{\lambda}$}
+    \EndFor
+    \State
+    \State \textit{// ===== FASE 7: SELECCIÓN FINAL =====}
+    \State $\mathcal{F}^{final} \leftarrow$ \Call{CombinarMOEAyRL}{$\mathcal{F}^{filter}$, RLAgent.policy}
+    \State
+    \State \textit{// Análisis de trade-offs}
+    \State \Call{VisualizarFrentePareto}{$\mathcal{F}^{final}$}
+    \State \Call{CalcularIndicadoresHypervolume}{$\mathcal{F}^{final}$}
+    \State
+    \State \textit{// Selección basada en criterios múltiples}
+    \State $\mathbf{x}^* \leftarrow$ \Call{TOPSIS}{$\mathcal{F}^{final}$, pesos\_usuario}
+    \State
+    \State \textit{// Generar masterplan completo}
+    \State $\mathcal{M}^* \leftarrow$ \Call{GenerarMasterplanYAML}{$\mathbf{x}^*$}
+    \State
+    \State \Return $\mathcal{M}^*$
+\EndProcedure
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Configuración de Hiperparámetros}
+
+\begin{table}[h]
+\centering
+\caption{Hiperparámetros recomendados para el framework}
+\begin{tabular}{llll}
+\toprule
+\textbf{Componente} & \textbf{Parámetro} & \textbf{Valor} & \textbf{Justificación} \\
+\midrule
+\multirow{4}{*}{MOEA} 
+& Tamaño población & 200 & Balance exploración/explotación \\
+& Generaciones & 500 & Convergencia observada \\
+& Prob. cruce & 0.9 & Estándar para SBX \\
+& Prob. mutación & $1/n$ & Adaptativa por dimensión \\
+\midrule
+\multirow{3}{*}{Surrogate}
+& Puntos iniciales & 100 & Suficiente para GP inicial \\
+& Kernel & ARD-RBF & Captura relevancia de variables \\
+& Ratio surrogate/real & 10:1 & Balance precisión/costo \\
+\midrule
+\multirow{4}{*}{Robustez}
+& Escenarios & 500 & Estimación confiable de percentiles \\
+& Umbral CV & 0.20 & Tolerancia a variabilidad \\
+& Umbral regret & 0.25 & Evitar pérdidas extremas \\
+\midrule
+\multirow{4}{*}{RL}
+& Épocas PPO & 10 & Convergencia por iteración \\
+& $\gamma$ (descuento) & 0.99 & Horizonte largo \\
+& $\lambda_{GAE}$ & 0.95 & Balance sesgo/varianza \\
+& $\epsilon$ (clip) & 0.2 & Estabilidad de entrenamiento \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ============================================
+% SECCIÓN 6: ESTRATEGIAS DE ESCALABILIDAD
+% ============================================
+\section{Estrategias de Escalabilidad y Paralelización}
+
+\subsection{Arquitectura de Cómputo Paralelo}
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[
+    scale=0.75,
+    transform shape,
+    master/.style={rectangle, draw, fill=red!30, minimum width=3cm, minimum height=1cm, align=center},
+    worker/.style={rectangle, draw, fill=blue!20, minimum width=2cm, minimum height=0.8cm, align=center},
+    queue/.style={rectangle, draw, fill=yellow!20, minimum width=2.5cm, minimum height=0.6cm, align=center},
+    arrow/.style={->, thick}
+]
+
+% Master
+\node[master] (master) at (0,3) {Nodo Maestro (Coordinador)};
+
+% Cola de tareas
+\node[queue] (queue_in) at (-4,1.5) {Cola Entrada};
+\node[queue] (queue_out) at (4,1.5) {Cola Salida};
+
+% Workers
+\node[worker] (w1) at (-3,0) {Worker 1};
+\node[worker] (w2) at (-1,0) {Worker 2};
+\node[worker] (w3) at (1,0) {Worker 3};
+\node[worker] (w4) at (3,0) {Worker 4};
+
+% Simuladores
+\node[worker, fill=green!20, minimum width=1.5cm] (s1) at (-3,-1.5) {EPANET};
+\node[worker, fill=green!20, minimum width=1.5cm] (s2) at (-1,-1.5) {EPANET};
+\node[worker, fill=green!20, minimum width=1.5cm] (s3) at (1,-1.5) {EPANET};
+\node[worker, fill=green!20, minimum width=1.5cm] (s4) at (3,-1.5) {EPANET};
+
+% Flechas
+\draw[arrow] (master) -- (queue_in);
+\draw[arrow] (queue_out) -- (master);
+\draw[arrow] (queue_in) |- (w1);
+\draw[arrow] (queue_in) |- (w2);
+\draw[arrow] (queue_in) |- (w3);
+\draw[arrow] (queue_in) |- (w4);
+\draw[arrow] (w1) -| (queue_out);
+\draw[arrow] (w2) -| (queue_out);
+\draw[arrow] (w3) -| (queue_out);
+\draw[arrow] (w4) -| (queue_out);
+\draw[arrow] (w1) -- (s1);
+\draw[arrow] (w2) -- (s2);
+\draw[arrow] (w3) -- (s3);
+\draw[arrow] (w4) -- (s4);
+
+% Etiquetas
+\node[font=\scriptsize, anchor=west] at (5,0) {Escalable a N workers};
+
+\end{tikzpicture}
+\caption{Arquitectura de cómputo paralelo con colas de trabajo}
+\end{figure}
+
+\subsection{Estrategia de Evaluación Híbrida}
+
+\begin{algorithm}[H]
+\caption{Evaluación Híbrida Surrogate/Simulador}
+\begin{algorithmic}[1]
+\Function{EvaluadorHibrido.Evaluar}{población $P$}
+    \State $P_{sure}, P_{uncertain} \leftarrow \emptyset, \emptyset$
+    \State
+    \For{$\mathbf{x} \in P$}
+        \State $\boldsymbol{\mu}, \boldsymbol{\sigma}^2 \leftarrow$ \Call{SurrogateModel.Predict}{$\mathbf{x}$}
+        \State $\text{incertidumbre} \leftarrow \max_i(\sigma_i / |\mu_i|)$ \Comment{CV máximo}
+        \If{incertidumbre $< \tau_{surr}$}
+            \State $P_{sure} \leftarrow P_{sure} \cup \{(\mathbf{x}, \boldsymbol{\mu})\}$
+        \Else
+            \State $P_{uncertain} \leftarrow P_{uncertain} \cup \{\mathbf{x}\}$
+        \EndIf
+    \EndFor
+    \State
+    \State \textit{// Evaluar con simulador real los inciertos}
+    \State $\mathbf{F}_{real} \leftarrow$ \Call{ParallelEvaluate}{$P_{uncertain}$}
+    \State
+    \State \textit{// Actualizar surrogate con nuevos datos}
+    \For{$(\mathbf{x}, \mathbf{f}) \in \mathbf{F}_{real}$}
+        \State \Call{SurrogateModel.Update}{$\mathbf{x}$, $\mathbf{f}$}
+    \EndFor
+    \State
+    \State \Return $P_{sure} \cup \mathbf{F}_{real}$
+\EndFunction
+\end{algorithmic}
+\end{algorithm}
+
+% ============================================
+% SECCIÓN 7: SALIDAS Y VISUALIZACIÓN
+% ============================================
+\section{Salidas del Sistema y Visualización}
+
+\subsection{Formato del Masterplan Final}
+
+El masterplan generado por el framework sigue el formato YAML especificado por la competencia BWF:
+
+\begin{lstlisting}[style=yaml, caption={Estructura completa del masterplan de salida}]
+# Battle of Water Futures - Masterplan
+# Generated by BWF Optimization Framework
+# Date: 2026-01-15
+
+metadata:
+  framework_version: "1.0.0"
+  optimization_time: "48:32:15"
+  total_evaluations: 125000
+  pareto_size: 156
+  selected_solution: "SOL-2026-089"
+
+stage_1:  # 2025-2050
+  years:
+    - year: 2025
+      national_policies:
+        budget_allocation:
+          policy: CUSTOM
+          policy_args:
+            DR: 0.05   # Drenthe
+            FL: 0.04   # Flevoland
+            FR: 0.06   # Fryslan
+            GE: 0.12   # Gelderland
+            GR: 0.05   # Groningen
+            LI: 0.08   # Limburg
+            NB: 0.14   # Noord-Brabant
+            NH: 0.16   # Noord-Holland
+            OV: 0.08   # Overijssel
+            UT: 0.07   # Utrecht
+            ZE: 0.04   # Zeeland
+            ZH: 0.11   # Zuid-Holland
+      
+      water_utilities:
+        - utility: NH
+          policies:
+            nrw_reduction:
+              budget: 25000000
+              policy: BY_LEAK_CLASS
+            pricing:
+              policy: CUSTOM
+              policy_args:
+                fixed_component: 0.025
+                variable_component: 0.020
+                selling_price: 0.030
+          
+          interventions:
+            open_source:
+              - source_id: SG0042
+                source_capacity: 12000000
+            install_pipe:
+              - connection_id: CN0089
+                pipe_id: PI003
+            install_solar:
+              - source_id: SG0042
+                capacity: 350
+            install_pumps:
+              - source_id: SG0042
+                pump_id: PU002
+                num_pumps: 4
+        
+        - utility: ZH
+          # ... configuracion de Zuid-Holland
+    
+    - year: 2026
+      # ... intervenciones año 2026
+    
+    # ... años 2027-2050
+
+stage_2:  # 2050-2075
+  # Se genera después de observar resultados de stage_1
+  adaptive_rules:
+    - condition: "reliability < 0.95"
+      action: "expand_desalination"
+    - condition: "debt > 500000000"
+      action: "increase_prices"
+
+stage_3:  # 2075-2100
+  # Se genera después de observar resultados de stage_2
+  adaptive_rules:
+    # ...
+\end{lstlisting}
+
+\subsection{Visualizaciones de Resultados}
+
+\subsubsection{Frente de Pareto 4D}
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    width=10cm,
+    height=8cm,
+    xlabel={Deuda Final (M€)},
+    ylabel={Emisiones (kt CO$_2$eq)},
+    zlabel={Confiabilidad},
+    view={45}{30},
+    grid=major,
+    colorbar,
+    colorbar style={ylabel=Asequibilidad},
+    point meta min=0.02,
+    point meta max=0.08,
+]
+% Puntos simulados del frente de Pareto
+\addplot3[
+    only marks,
+    scatter,
+    mark=*,
+    mark size=2pt,
+] coordinates {
+    (50,30,0.99) [0.03]
+    (80,25,0.98) [0.035]
+    (120,20,0.97) [0.04]
+    (150,18,0.96) [0.045]
+    (200,15,0.95) [0.05]
+    (60,35,0.985) [0.032]
+    (100,28,0.975) [0.038]
+    (140,22,0.965) [0.042]
+    (180,17,0.955) [0.048]
+    (70,32,0.988) [0.034]
+    (110,26,0.972) [0.039]
+    (160,19,0.958) [0.046]
+};
+
+% Punto seleccionado
+\addplot3[
+    only marks,
+    mark=star,
+    mark size=6pt,
+    red,
+    thick
+] coordinates {(100,28,0.975)};
+
+\end{axis}
+\end{tikzpicture}
+\caption{Visualización del frente de Pareto 4D (solución seleccionada en rojo)}
+\end{figure}
+
+% ============================================
+% SECCIÓN 8: CONCLUSIONES
+% ============================================
+\section{Conclusiones}
+
+Este documento ha presentado una arquitectura de solución integrada completa para el problema Battle of the Water Futures. Los principales aportes incluyen:
+
+\begin{enumerate}
+    \item \textbf{Diseño modular}: Componentes independientes con interfaces claras que permiten extensibilidad y mantenimiento.
+    
+    \item \textbf{Integración multi-metodología}: Combinación sinérgica de DAPP, MOEA, optimización robusta y aprendizaje por refuerzo, donde cada método aporta su fortaleza específica.
+    
+    \item \textbf{Descomposición multi-escala}: Manejo explícito de la jerarquía espacial (Nacional $\rightarrow$ Provincial $\rightarrow$ Municipal) mediante coordinación jerárquica tipo Benders.
+    
+    \item \textbf{Estructura multi-etapa}: Soporte para las 3 etapas de 25 años con puntos de revisión y actualización de proyecciones basados en observaciones reales.
+    
+    \item \textbf{Aprendizaje por refuerzo como cerebro adaptativo}: El agente RL complementa al MOEA aprendiendo cuándo y cómo desviarse del plan base ante situaciones imprevistas.
+    
+    \item \textbf{Eficiencia computacional}: Estrategias de surrogate-assisted optimization y paralelización para manejar el alto costo de simulación.
+    
+    \item \textbf{Trazabilidad completa}: Estructuras de datos y flujos de información bien definidos para reproducibilidad.
+\end{enumerate}
+
+La arquitectura propuesta está diseñada para ser implementada usando herramientas de código abierto (pymoo, WNTR, Stable-Baselines3, etc.) y puede adaptarse a diferentes configuraciones de hardware según los recursos disponibles.
+
+\subsection{Trabajo Futuro}
+
+Se identifican las siguientes líneas de desarrollo:
+\begin{itemize}
+    \item Implementación de meta-learning para transferencia de conocimiento entre provincias
+    \item Exploración de arquitecturas de RL jerárquico (Hierarchical RL) para mejor coordinación multi-escala
+    \item Desarrollo de modelos surrogate basados en redes neuronales para mayor escalabilidad
+    \item Integración de técnicas de explicabilidad (XAI) para las decisiones del agente RL
+\end{itemize}
+
+\end{document}

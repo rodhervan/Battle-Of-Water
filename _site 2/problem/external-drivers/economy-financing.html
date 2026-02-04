@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en-US">
+  <head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" href="/water-futures-battle/assets/css/style.css?v=3bce4186fbebaafca4f7892185db790019bcb40b">
+    <title>Economy</title>
+  </head>
+  <body>
+    <!-- Page Header with Navigation -->
+    <header class="page-header" role="banner">
+      <h1 class="project-name">Battle of the Water Futures 🚰</h1>
+      <h2 class="project-tagline">Battle of the Water Futures website for general information, updates, and documentation.</h2>
+      
+      <!-- Navigation -->
+      
+      <nav class="site-nav">
+  
+    <a href="/water-futures-battle/" 
+       >
+       Home
+    </a>
+  
+    <a href="/water-futures-battle/motivation.html" 
+       >
+       Motivation
+    </a>
+  
+    <a href="/water-futures-battle/participating.html" 
+       >
+       Participate
+    </a>
+  
+    <a href="/water-futures-battle/problem/" 
+       >
+       The BWF Problem
+    </a>
+  
+    <a href="/water-futures-battle/team.html" 
+       >
+       Team
+    </a>
+  
+    <a href="/water-futures-battle/contact.html" 
+       >
+       Contact Us
+    </a>
+  
+</nav>
+      
+    </header>
+
+    <main id="content" class="main-content" role="main">
+      <div>
+        <nav class="problem-nav">
+    
+    
+      
+    
+  
+    
+  
+    
+  
+    
+      
+        <div class="subpnav">
+          
+            <a href="/water-futures-battle/problem/system-description/"
+              >
+              System Description
+            </a>
+          
+            <a href="/water-futures-battle/problem/external-drivers/"
+              class="active">
+              External Drivers
+            </a>
+          
+            <a href="/water-futures-battle/problem/system-interventions/"
+              >
+              System Interventions
+            </a>
+          
+            <a href="/water-futures-battle/problem/system-requirements/"
+              >
+              System Requirements
+            </a>
+          
+        </div>
+      
+    
+  
+    
+  
+    
+  
+</nav>
+      </div>
+
+      <h3 id="economy">Economy</h3>
+
+<h4 id="sec:bonds">Bond Issuance</h4>
+
+<p>The bond issuance governs how additional capital is raised when a utility exhausts its allocated budget for a period. When the available budget is fully utilized, a bond is automatically issued to cover the costs of planned interventions. The price and yield of this bond are determined by the modeled bond demand and market conditions specific to the issuance year. These bonds introduce future repayment obligations, and all associated interest payments accumulate as part of the total financial cost of the interventions.
+While utilities cannot directly control bond yields, they can anticipate debt accumulation through scenario analysis and adopt strategies that maintain financial sustainability. For instance, utilities may design pacing of interventions to minimize borrowing, or evaluate alternative interventions that reduce the likelihood of large bond issuances during periods with unfavorable yield conditions.</p>
+
+<table>
+  <thead>
+    <tr>
+      <th style="text-align: left">Property</th>
+      <th style="text-align: left">Type</th>
+      <th style="text-align: left">Scope</th>
+      <th style="text-align: left">Unit</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="text-align: left">Remaining budget in year <em>t</em></td>
+      <td style="text-align: left">Dynamic Endogenous</td>
+      <td style="text-align: left">Utility  ID</td>
+      <td style="text-align: left"> </td>
+    </tr>
+    <tr>
+      <td style="text-align: left">Bond issuance trigger (budget exhausted)</td>
+      <td style="text-align: left">Dynamic Endogenous</td>
+      <td style="text-align: left">Utility  ID</td>
+      <td style="text-align: left"> </td>
+    </tr>
+    <tr>
+      <td style="text-align: left">Bond amount issued</td>
+      <td style="text-align: left">Dynamic Endogenous</td>
+      <td style="text-align: left">Utility  ID</td>
+      <td style="text-align: left"> </td>
+    </tr>
+    <tr>
+      <td style="text-align: left">Bond price (issue price)</td>
+      <td style="text-align: left">Dynamic Exogenous</td>
+      <td style="text-align: left">Simulation model</td>
+      <td style="text-align: left"> </td>
+    </tr>
+    <tr>
+      <td style="text-align: left">Bond yield</td>
+      <td style="text-align: left">Dynamic Exogenous</td>
+      <td style="text-align: left">Simulation model</td>
+      <td style="text-align: left"> </td>
+    </tr>
+    <tr>
+      <td style="text-align: left">Bond demand curve</td>
+      <td style="text-align: left">Dynamic Exogenous</td>
+      <td style="text-align: left">Simulation model</td>
+      <td style="text-align: left"> </td>
+    </tr>
+    <tr>
+      <td style="text-align: left">Interest payments</td>
+      <td style="text-align: left">Dynamic Endogenous</td>
+      <td style="text-align: left">Utility  ID</td>
+      <td style="text-align: left"> </td>
+    </tr>
+    <tr>
+      <td style="text-align: left">Total financial cost (capex + interest)</td>
+      <td style="text-align: left">Dynamic Endogenous</td>
+      <td style="text-align: left">Utility  ID</td>
+      <td style="text-align: left"> </td>
+    </tr>
+  </tbody>
+</table>
+
+<p>: Bonds model’s properties review. {#tbl:eb-properties}</p>
+
+<h4 id="budget-allocation">Budget Allocation</h4>
+<p>The budget allocation module governs how national funding is distributed across provincial water utilities, each of which operates and maintains its own WDS. This allocation affects the resources available to implement interventions and support operations. Budget distribution can follow several principled rules: proportional allocation to population size; inverse-proportional schemes favoring smaller regions; income-based allocations reflecting socioeconomic considerations; inverse-proportional schemes favoring less wealthy regions; or fully customized schemes.</p>
+
+<table>
+  <thead>
+    <tr>
+      <th style="text-align: left">Property</th>
+      <th style="text-align: left">Type</th>
+      <th style="text-align: left">Scope</th>
+      <th style="text-align: left">Unit</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="text-align: left">National total budget</td>
+      <td style="text-align: left">Static</td>
+      <td style="text-align: left">National</td>
+      <td style="text-align: left"> </td>
+    </tr>
+    <tr>
+      <td style="text-align: left">Population size</td>
+      <td style="text-align: left">Dynamic Endogenous</td>
+      <td style="text-align: left">Municipality ID</td>
+      <td style="text-align: left"> </td>
+    </tr>
+    <tr>
+      <td style="text-align: left">Income index (socio-economic)</td>
+      <td style="text-align: left">Dynamic Endogenous</td>
+      <td style="text-align: left">Municipality ID</td>
+      <td style="text-align: left"> </td>
+    </tr>
+    <tr>
+      <td style="text-align: left">Per-capita allocation weight</td>
+      <td style="text-align: left">Option</td>
+      <td style="text-align: left">Rule</td>
+      <td style="text-align: left"> </td>
+    </tr>
+    <tr>
+      <td style="text-align: left">Inverse-population allocation weight</td>
+      <td style="text-align: left">Option</td>
+      <td style="text-align: left">Rule</td>
+      <td style="text-align: left"> </td>
+    </tr>
+    <tr>
+      <td style="text-align: left">Income-based allocation weight</td>
+      <td style="text-align: left">Option</td>
+      <td style="text-align: left">Rule</td>
+      <td style="text-align: left"> </td>
+    </tr>
+    <tr>
+      <td style="text-align: left">Equity priority score (favoring less wealthy regions)</td>
+      <td style="text-align: left">Option</td>
+      <td style="text-align: left">Rule</td>
+      <td style="text-align: left"> </td>
+    </tr>
+    <tr>
+      <td style="text-align: left">Customized allocation vector</td>
+      <td style="text-align: left">Option</td>
+      <td style="text-align: left">Participant-defined</td>
+      <td style="text-align: left"> </td>
+    </tr>
+  </tbody>
+</table>
+
+<p>: Budget allocation model’s properties review. {#tbl:ea-properties}</p>
+
+<h4 id="inflation-dynamics">Inflation Dynamics</h4>
+<p>Inflation represents the annual rate at which general price levels evolve over the planning horizon. In the BWF setting, inflation affects all monetary flows: capital expenditures, operating expenses, various costs, and prices for energy consumption and water tariffs. Because inflation compounds over time, it can significantly alter the real purchasing power of fixed budgets and shape the financial feasibility of long-term interventions.
+Interventions on inflation are limited, as inflation is an exogenous macroeconomic indicator outside the direct control of water utilities. However, utilities may adopt strategies that account for inflation, such as front-loading major investments to avoid future cost escalation, or stress-testing the interventions under alternative inflation trajectories. The primary goal is to design actions and financial flows that remain robust despite uncertain future price conditions.</p>
+
+<table>
+  <thead>
+    <tr>
+      <th style="text-align: left">Property</th>
+      <th style="text-align: left">Type</th>
+      <th style="text-align: left">Scope</th>
+      <th style="text-align: left">Unit</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="text-align: left">Inflation rate in year <em>t</em></td>
+      <td style="text-align: left">Dynamic Exogenous</td>
+      <td style="text-align: left">National (Simulation model)</td>
+      <td style="text-align: left"> </td>
+    </tr>
+  </tbody>
+</table>
+
+<p>: Inflation’s properties review. {#tbl:ei-properties}</p>
+
+<h4 id="sec:water-tariff">Water Tariffs</h4>
+<p>The water tariffs module models how utilities generate revenue through a pricing scheme commonly used in real-world systems: a fixed component (e.g., service charge) combined with a volumetric component (per-m³ charge). Both components evolve annually according to the prevailing inflation rate, ensuring that real revenue tracks changes in general price levels. 
+Both the fixed and volumetric tariff components are exogenously given and evolve solely according to the uncertain inflation dynamics defined in the scenario generator. Participants must therefore design plans that remain financially robust under tariff paths they cannot control. This constraint emphasizes the importance of planning under deep uncertainty: utilities must cope with potential revenue volatility driven by inflation.</p>
+
+<table>
+  <thead>
+    <tr>
+      <th style="text-align: left">Property</th>
+      <th style="text-align: left">Type</th>
+      <th style="text-align: left">Scope</th>
+      <th style="text-align: left">Unit</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="text-align: left">Fixed tariff component (service charge)</td>
+      <td style="text-align: left">Dynamic Exogenous</td>
+      <td style="text-align: left">Utility  ID</td>
+      <td style="text-align: left"> </td>
+    </tr>
+    <tr>
+      <td style="text-align: left">Volumetric tariff component</td>
+      <td style="text-align: left">Dynamic Exogenous</td>
+      <td style="text-align: left">Utility  ID</td>
+      <td style="text-align: left">$\text{€}/m^3$</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">Annual tariff escalation rule</td>
+      <td style="text-align: left">Dynamic Exogenous</td>
+      <td style="text-align: left">National (inflation-indexed)</td>
+      <td style="text-align: left"> </td>
+    </tr>
+  </tbody>
+</table>
+
+<p>: Water price model’s properties review. {#tbl:et-properties}</p>
+
+
+      <footer class="site-footer">
+        <div>
+          <nav class="problem-nav"><a href="/water-futures-battle/problem/external-drivers/energy-system.html" class="nav-arrow prev-page">
+    &#9664; </a><div class="subsubpnav"><a href="/water-futures-battle/problem/external-drivers/climate.html"
+               >
+              Climate
+            </a><a href="/water-futures-battle/problem/external-drivers/energy-system.html"
+               >
+              Energy System
+            </a><a href="/water-futures-battle/problem/external-drivers/economy-financing.html"
+               class="active">
+              Economy and Financing
+            </a></div><a href="/water-futures-battle/problem/system-interventions/" class="nav-arrow next-page">
+    &#9654; </a></nav>
+        </div>
+        <div class="erc-ack">
+          <img src="/water-futures-battle/assets/img/erc-logo.png" alt="ERC Logo" class="erc-logo">
+          <span>
+            Water-Futures has received funding from the European Research Council (ERC) under a Synergy Grant (Grant Agreement No. 951424).
+          </span>
+        </div>
+      </footer>
+      <span class="site-footer-credits">© 2025 Battle of the Water Futures 🚰</span>
+      
+    </main>
+  </body>
+</html>

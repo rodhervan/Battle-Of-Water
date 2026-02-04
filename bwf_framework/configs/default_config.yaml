@@ -1,0 +1,135 @@
+# BWF Framework - Default Configuration
+# Battle of the Water Futures Optimization Framework
+# Universidad de los Andes
+
+# ============================================
+# DATA PATHS
+# ============================================
+data:
+  # Path to water_futures_battle-data directory
+  # Relative to bwf_framework/ or absolute path
+  data_path: "../water_futures_battle-data"
+  
+  # Alternative: use the data/ symlink
+  # data_path: "./data/water_futures_battle-data"
+
+# ============================================
+# FRAMEWORK SETTINGS
+# ============================================
+framework:
+  seed: 42                    # Random seed for reproducibility
+  n_workers: 4                # Number of parallel workers
+  verbose: true               # Verbose output
+
+# ============================================
+# EXPLORATION PHASE (EMA Workbench)
+# ============================================
+exploration:
+  n_scenarios: 1000           # Number of scenarios for exploration
+  sampling: "LHS"             # Latin Hypercube Sampling
+  
+# ============================================
+# DAPP (Dynamic Adaptive Policy Pathways)
+# ============================================
+dapp:
+  start_year: 2025
+  end_year: 2100
+  stage_duration: 25          # Years per stage
+  n_pathways: 5               # Number of pathways to generate
+
+# ============================================
+# MULTI-OBJECTIVE OPTIMIZATION (NSGA-III)
+# ============================================
+optimization:
+  algorithm: "NSGA-III"       # NSGA-III or MOEA/D
+  population_size: 200        # Population size
+  n_generations: 500          # Number of generations
+  n_objectives: 4             # Number of objectives
+  
+  # Genetic operators
+  crossover_prob: 0.9         # Crossover probability
+  mutation_prob: null         # Auto: 1/n_variables
+  eta_crossover: 20           # SBX distribution index
+  eta_mutation: 20            # Polynomial mutation index
+
+# ============================================
+# SURROGATE MODEL (Gaussian Process)
+# ============================================
+surrogate:
+  enabled: true               # Enable surrogate-assisted optimization
+  n_initial: 100              # Initial training points
+  kernel: "ARD-RBF"           # Kernel type
+  uncertainty_threshold: 0.1  # CV threshold for using surrogate
+  retrain_interval: 50        # Retrain every N new samples
+  surrogate_ratio: 0.8        # Target ratio of surrogate evaluations
+
+# ============================================
+# ROBUSTNESS ANALYSIS
+# ============================================
+robustness:
+  n_scenarios: 500            # Scenarios for robustness evaluation
+  cv_threshold: 0.20          # Maximum coefficient of variation
+  max_regret_threshold: 0.25  # Maximum regret threshold
+  
+  # Failure thresholds per objective
+  failure_thresholds:
+    debt: 500000000           # €500M
+    ghg: 100000               # 100kt CO2
+    reliability: 0.93         # 93%
+    affordability: 0.06       # 6% of income
+
+# ============================================
+# REINFORCEMENT LEARNING (PPO)
+# ============================================
+rl:
+  algorithm: "PPO"            # PPO algorithm
+  n_episodes: 10000           # Training episodes
+  
+  # PPO hyperparameters
+  learning_rate: 0.0003
+  gamma: 0.99                 # Discount factor
+  gae_lambda: 0.95            # GAE lambda
+  clip_epsilon: 0.2           # PPO clip range
+  n_epochs: 10                # Epochs per update
+  batch_size: 64
+  
+  # Network architecture
+  policy_architecture: [256, 128]
+  value_architecture: [256, 128]
+
+# ============================================
+# FINAL SELECTION (TOPSIS)
+# ============================================
+selection:
+  method: "TOPSIS"            # Multi-criteria decision method
+  preferences: [0.25, 0.25, 0.25, 0.25]  # Equal weights by default
+  
+  # Alternative: user-specified
+  # preferences: [0.3, 0.2, 0.35, 0.15]  # Prioritize reliability
+
+# ============================================
+# SIMULATION SETTINGS
+# ============================================
+simulation:
+  start_year: 2025
+  end_year: 2100
+  time_step: 1                # Years per simulation step
+  
+  # EPANET settings
+  hydraulic_timestep: 3600    # 1 hour in seconds
+  quality_timestep: 300       # 5 minutes
+
+# ============================================
+# OUTPUT SETTINGS
+# ============================================
+output:
+  save_pareto_front: true
+  save_robustness_report: true
+  save_rl_policy: true
+  save_visualizations: true
+  
+  output_dir: "output"
+  
+  # Visualization settings
+  plot_format: "png"
+  plot_dpi: 150

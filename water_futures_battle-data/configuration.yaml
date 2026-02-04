@@ -1,0 +1,33 @@
+state:
+    name: Netherlands
+    id: NL0000
+    jurisdictions-static_properties: jurisdictions/jurisdictions-static_properties.xlsx
+    municipalities-dynamic_properties: jurisdictions/municipalities-dynamic_properties.xlsx
+
+water_demand_modules:
+    water_demand_model-dynamic_properties: water_demand_model/water_demand_model-dynamic_properties.xlsx
+    nrw_model-dynamic_properties: nrw_model/nrw_model-dynamic_properties.xlsx
+
+sources:
+    sources-static_properties: ../../sources/sources-static_properties.xlsx
+    groundwater-dynamic_properties: ../../sources/groundwater-dynamic_properties.xlsx
+    surface_water-dynamic_properties: ../../sources/surface_water-dynamic_properties.xlsx
+    desalination-dynamic_properties: ../../sources/desalination-dynamic_properties.xlsx
+    groundwater-construction_size-max_permit_surplus: 0.3
+    surface_water-construction_size-min:  8000000
+    surface_water-construction_size-max: 45000000
+    desalination-construction_size-min:  8000000
+    desalination-construction_size-max: 50000000
+
+pumping_stations:
+    pumping_stations-static_properties: ../../pumping_stations/pumping_stations-static_properties.xlsx
+    pump_options-static_properties: ../../pumps/pump_options-static_properties.xlsx
+
+connections:
+    connections-static_properties: ../../connections/connections-static_properties.xlsx
+    pipe_options-static_properties: ../../pipes/pipe_options-static_properties.xlsx
+
+settings:
+    start_year: 2000
+    end_year: 2005
+    national_budget: 1000000000

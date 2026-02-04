@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en-US">
+  <head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" href="/water-futures-battle/assets/css/style.css?v=3bce4186fbebaafca4f7892185db790019bcb40b">
+    <title>Problem Description</title>
+  </head>
+  <body>
+    <!-- Page Header with Navigation -->
+    <header class="page-header" role="banner">
+      <h1 class="project-name">Battle of the Water Futures 🚰</h1>
+      <h2 class="project-tagline">Battle of the Water Futures website for general information, updates, and documentation.</h2>
+      
+      <!-- Navigation -->
+      
+      <nav class="site-nav">
+  
+    <a href="/water-futures-battle/" 
+       >
+       Home
+    </a>
+  
+    <a href="/water-futures-battle/motivation.html" 
+       >
+       Motivation
+    </a>
+  
+    <a href="/water-futures-battle/participating.html" 
+       >
+       Participate
+    </a>
+  
+    <a href="/water-futures-battle/problem/" 
+       class="active">
+       The BWF Problem
+    </a>
+  
+    <a href="/water-futures-battle/team.html" 
+       >
+       Team
+    </a>
+  
+    <a href="/water-futures-battle/contact.html" 
+       >
+       Contact Us
+    </a>
+  
+</nav>
+      
+    </header>
+
+    <main id="content" class="main-content" role="main">
+      <div>
+        <nav class="problem-nav">
+    
+    
+      
+    
+  
+    
+  
+    
+  
+    
+      
+        <div class="subpnav">
+          
+            <a href="/water-futures-battle/problem/system-description/"
+              >
+              System Description
+            </a>
+          
+            <a href="/water-futures-battle/problem/external-drivers/"
+              >
+              External Drivers
+            </a>
+          
+            <a href="/water-futures-battle/problem/system-interventions/"
+              >
+              System Interventions
+            </a>
+          
+            <a href="/water-futures-battle/problem/system-requirements/"
+              >
+              System Requirements
+            </a>
+          
+        </div>
+      
+    
+  
+    
+  
+    
+  
+</nav>
+      </div>
+
+      <h1 id="problem-description">Problem Description</h1>
+
+<p>The Battle of the Water Futures (BWF) problem focuses on a hypothetical national drinking water grid of the Netherlands.
+The system structure (demand nodes, sources, and links), available interventions (e.g., pipes, treatment plants), and exogenous drivers (e.g., population, climate) are based on publicly available data about the Dutch context, supplemented by assumptions or insights from other regions as needed.</p>
+
+<p>The main objective of the BWF is to keep the system operational until the end of the century, thereby preventing bankruptcy while fulfilling the required service requirements in each water utility.
+Secondary objectives include reducing emissions toward climate neutrality and ensuring fairness across regions and generations.
+To achieve these goals, the country’s water utilities come together to develop a national masterplan, which they agree to update every 25 years.</p>
+
+<p>The masterplan specifies the interventions to be applied each year, both at the national level (e.g., connecting independent water utilities) and at the individual utility level (e.g., opening new sources).
+The masterplan does not need to include the replacement of ageing components (pipes and pumps), as these are automatically replaced when they reach their end of life.
+However, to manage this uncertainty, utilities can either schedule replacements in advance or allow components to age naturally and account for replacement costs in the budget.
+The masterplan also defines the national and regional policies and whether they are revised during the planning period (note: while interventions must be specified annually, policies can be set initially and remain as they are until amended in the plan).</p>
+
+<p>To prepare the masterplan, information on the current system status is made available, including network models, prices, demands, population, and other relevant parameters.
+Future projections of key drivers (e.g., population growth, climate trends) are also provided to complement system knowledge.
+However, these scenarios are based on current expert knowledge and should not be treated as precise forecasts as these variables are generally deep uncertainties of the system.</p>
+
+<p>Examples of deep uncertainties include:</p>
+
+<ul>
+  <li>Desalination plant construction time: Planners are confident it can be built in 5 years, but acknowledge that delays could extend completion to 10 years.</li>
+  <li>Population evolution: Population is expected to follow the mean values or remain within the upper and lower bounds described by the national statistics agency. However, major external events, such as conflicts or mass migration driven by climate catastrophes, could push evolution beyond these ranges.</li>
+</ul>
+
+<p>Behind the scenes, expert opinions are combined with dynamic models to generate the synthetic time series that drive system evolution.
+At each timestep, EPANET hydraulic simulations verify the network’s physical capability to transfer water and meet demands under the proposed interventions and operating conditions.</p>
+
+<p>Once the masterplan is defined, utilities begin following it, operating and maintaining their systems according to its specifications.
+Around them, the world evolves and uncertainties unfold.
+After 25 years, utilities reconvene to update their plan.
+All system information is updated, and the performance over the past 25 years along with observed variables can be used to revise or completely redraw the masterplan.
+This cycle—plan, execute, observe, adapt—repeats for three rounds, testing the utilities’ ability to manage both short-term operations and long-term strategic planning under deep uncertainty.</p>
+
+
+      <footer class="site-footer">
+        <div>
+          <nav class="problem-nav"><a href="/water-futures-battle/participating.html" class="nav-arrow prev-page">
+    &#9664; </a><a href="/water-futures-battle/problem/system-description/" class="nav-arrow next-page">
+    &#9654; </a></nav>
+        </div>
+        <div class="erc-ack">
+          <img src="/water-futures-battle/assets/img/erc-logo.png" alt="ERC Logo" class="erc-logo">
+          <span>
+            Water-Futures has received funding from the European Research Council (ERC) under a Synergy Grant (Grant Agreement No. 951424).
+          </span>
+        </div>
+      </footer>
+      <span class="site-footer-credits">© 2025 Battle of the Water Futures 🚰</span>
+      
+    </main>
+  </body>
+</html>

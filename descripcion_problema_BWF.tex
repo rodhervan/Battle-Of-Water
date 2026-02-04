@@ -1,0 +1,965 @@
+\documentclass[11pt,a4paper]{article}
+
+% ============================================
+% PAQUETES
+% ============================================
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-noshorthands]{babel}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{mathtools}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{longtable}
+\usepackage{hyperref}
+\usepackage{cleveref}
+\usepackage{tikz}
+\usetikzlibrary{shapes,arrows,positioning,calc,fit,backgrounds,babel}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{xcolor}
+\usepackage{tcolorbox}
+\usepackage{enumitem}
+\usepackage{geometry}
+\usepackage{float}
+\usepackage{subcaption}
+\geometry{margin=2.5cm}
+
+% ============================================
+% DEFINICIONES
+% ============================================
+\newtheorem{definition}{Definición}
+\newtheorem{remark}{Observación}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\E}{\mathbb{E}}
+
+\definecolor{uniandes}{RGB}{0,83,156}
+\definecolor{water}{RGB}{0,119,182}
+\definecolor{energy}{RGB}{255,165,0}
+\definecolor{finance}{RGB}{34,139,34}
+
+% ============================================
+% INFORMACIÓN DEL DOCUMENTO
+% ============================================
+\title{
+    \textbf{Battle of the Water Futures (BWF)}\\[0.3cm]
+    \Large Descripción Detallada del Problema de Optimización\\[0.5cm]
+    \large Competencia WDSA/CCWI 2026
+}
+\author{
+    Documento de Referencia\\[0.3cm]
+    Universidad de los Andes\\
+    Departamento de Ingeniería Industrial
+}
+\date{Enero 2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Este documento presenta una descripción exhaustiva del problema ``Battle of the Water Futures'' (BWF), una competencia de optimización de sistemas de distribución de agua a escala nacional bajo incertidumbre profunda. El problema se basa en una red hipotética de agua potable de los Países Bajos y desafía a los participantes a desarrollar un masterplan estratégico para un horizonte de 75 años dividido en tres etapas. Se describen en detalle los componentes del sistema físico, los drivers externos, las variables de decisión, los objetivos de optimización, las restricciones del problema, y la estructura de incertidumbre.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+% ============================================
+% SECCIÓN 1: INTRODUCCIÓN
+% ============================================
+\section{Introducción y Contexto}
+
+\subsection{Descripción General}
+
+El problema ``Battle of the Water Futures'' (BWF) es una competencia de optimización organizada en el marco de la conferencia WDSA/CCWI 2026 (Water Distribution Systems Analysis / Computing and Control in the Water Industry) en Paphos, Chipre. El problema representa un desafío de frontera en la planificación de sistemas de distribución de agua (WDS) bajo incertidumbre profunda.
+
+\begin{tcolorbox}[colback=water!10,colframe=water,title=Objetivo Principal del BWF]
+Diseñar y operar un sistema nacional de distribución de agua potable durante un horizonte de \textbf{75 años} (2025-2100), aplicando intervenciones de infraestructura y políticas operacionales de manera gradual, con la capacidad de adaptar el plan cada 25 años basándose en las observaciones del desempeño pasado.
+\end{tcolorbox}
+
+\subsection{Contexto Geográfico}
+
+El problema se basa en una red hipotética inspirada en el sistema de agua potable de los \textbf{Países Bajos}, que presenta las siguientes características:
+
+\begin{itemize}
+    \item \textbf{12 provincias}: Drenthe, Flevoland, Fryslan, Gelderland, Groningen, Limburg, Noord-Brabant, Noord-Holland, Overijssel, Utrecht, Zeeland, Zuid-Holland
+    \item \textbf{Cientos de municipios} (gemeenten) que evolucionan a lo largo del tiempo
+    \item \textbf{Múltiples empresas de agua} (water utilities) operando a nivel provincial
+    \item \textbf{Red de transporte primaria} conectando provincias y fuentes de agua
+\end{itemize}
+
+\subsection{Estructura de la Competencia}
+
+La competencia se desarrolla en \textbf{tres etapas} de 25 años cada una:
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    scale=0.9,
+    stage/.style={rectangle, draw, fill=water!30, minimum width=4cm, minimum height=1.5cm, align=center, font=\small},
+    arrow/.style={->, thick, >=stealth}
+]
+
+% Etapas
+\node[stage] (s1) at (0,0) {\textbf{Etapa 1}\\2025--2050\\(25 años)};
+\node[stage] (s2) at (5.5,0) {\textbf{Etapa 2}\\2050--2075\\(25 años)};
+\node[stage] (s3) at (11,0) {\textbf{Etapa 3}\\2075--2100\\(25 años)};
+
+% Flechas
+\draw[arrow] (s1) -- node[above, font=\scriptsize] {Observaciones} node[below, font=\scriptsize] {Adaptación} (s2);
+\draw[arrow] (s2) -- node[above, font=\scriptsize] {Observaciones} node[below, font=\scriptsize] {Adaptación} (s3);
+
+% Etiquetas
+\node[below=0.8cm of s1, font=\scriptsize, align=center] {Masterplan\\inicial};
+\node[below=0.8cm of s2, font=\scriptsize, align=center] {Revisión del\\masterplan};
+\node[below=0.8cm of s3, font=\scriptsize, align=center] {Revisión\\final};
+
+\end{tikzpicture}
+\caption{Estructura temporal de la competencia BWF}
+\end{figure}
+
+Al final de cada etapa:
+\begin{enumerate}
+    \item Se revelan las \textbf{observaciones} del desempeño del sistema durante los 25 años
+    \item Los participantes pueden \textbf{revisar y adaptar} su masterplan
+    \item Se incorpora nueva información sobre las incertidumbres que se han materializado
+\end{enumerate}
+
+% ============================================
+% SECCIÓN 2: SISTEMA FÍSICO
+% ============================================
+\section{Descripción del Sistema Físico}
+
+El sistema de distribución de agua del BWF está compuesto por cinco tipos principales de entidades físicas interconectadas.
+
+\subsection{Empresas de Agua (Water Utilities)}
+
+Las empresas de agua son las entidades organizacionales responsables de la gestión del suministro en cada provincia. Cada empresa de agua:
+
+\begin{itemize}
+    \item Opera de manera \textbf{autónoma} dentro de su jurisdicción provincial
+    \item Gestiona su propio \textbf{balance financiero} (ingresos, costos, deuda)
+    \item Recibe una porción del \textbf{presupuesto nacional} según la política de asignación
+    \item Es responsable de \textbf{cumplir los objetivos de servicio} en su territorio
+\end{itemize}
+
+\begin{table}[H]
+\centering
+\caption{Provincias y códigos de empresas de agua}
+\begin{tabular}{llc}
+\toprule
+\textbf{Código} & \textbf{Provincia} & \textbf{Población aprox. (2025)} \\
+\midrule
+DR & Drenthe & 495,000 \\
+FL & Flevoland & 430,000 \\
+FR & Fryslan & 650,000 \\
+GE & Gelderland & 2,100,000 \\
+GR & Groningen & 590,000 \\
+LI & Limburg & 1,120,000 \\
+NB & Noord-Brabant & 2,580,000 \\
+NH & Noord-Holland & 2,900,000 \\
+OV & Overijssel & 1,170,000 \\
+UT & Utrecht & 1,360,000 \\
+ZE & Zeeland & 390,000 \\
+ZH & Zuid-Holland & 3,750,000 \\
+\midrule
+\multicolumn{2}{l}{\textbf{Total Nacional}} & \textbf{$\approx$17.5 millones} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Municipios (Municipalities)}
+
+Los municipios representan los \textbf{nodos de demanda} del sistema. Cada municipio se modela como un punto único que agrega toda la demanda de agua dentro de su jurisdicción.
+
+\subsubsection{Características Principales}
+
+\begin{itemize}
+    \item \textbf{Ubicación geográfica}: Latitud, longitud, elevación
+    \item \textbf{Demografía}: Población, número de viviendas, número de negocios
+    \item \textbf{Infraestructura interna}: Edad promedio de la red de distribución interna (IDN)
+    \item \textbf{Dinámica temporal}: Los municipios pueden fusionarse o ser absorbidos a lo largo del tiempo
+\end{itemize}
+
+\subsubsection{Demanda de Agua}
+
+La demanda total de agua de un municipio $m$ en el día $d$ se compone de:
+
+\begin{equation}
+D^{total}_{m,d} = D^{billable}_{m,d} + D^{NRW}_{m,d}
+\end{equation}
+
+donde:
+\begin{itemize}
+    \item $D^{billable}_{m,d}$: Demanda facturable (hogares + negocios)
+    \item $D^{NRW}_{m,d}$: Agua no contabilizada (Non-Revenue Water)
+\end{itemize}
+
+\paragraph{Modelo de Demanda Facturable}
+
+La demanda facturable se genera mediante un proceso de tres fases:
+
+\begin{enumerate}
+    \item \textbf{Fase I}: Estimación de volúmenes anuales basados en población y negocios
+    \item \textbf{Fase II}: Asignación de perfiles horarios normalizados
+    \item \textbf{Fase III}: Modulación estacional y ajustes climáticos (temperatura máxima anual)
+\end{enumerate}
+
+\paragraph{Modelo de Agua No Contabilizada (NRW)}
+
+El NRW se modela a través de la \textbf{edad promedio} de la infraestructura de distribución interna:
+
+\begin{equation}
+L^{IDN}_{m,y} = 57.7 \times 10^{-4} \times \text{habitantes}_{m,y} \quad [\text{km}]
+\end{equation}
+
+\begin{table}[H]
+\centering
+\caption{Clasificación de NRW por edad de infraestructura}
+\begin{tabular}{cccl}
+\toprule
+\textbf{Edad (años)} & \textbf{Clase NRW} & \textbf{Distribución} & \textbf{Descripción} \\
+\midrule
+0--25 & A & Exponencial inversa & Infraestructura nueva, pocas fugas \\
+25--43 & B & Uniforme & Desgaste inicial \\
+43--54 & C & Uniforme & Desgaste moderado \\
+54--60 & D & Uniforme & Desgaste significativo \\
+$>$60 & E & Exponencial & Infraestructura obsoleta, muchas fugas \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+La demanda NRW se calcula como:
+\begin{equation}
+\text{NRW}_{m,d} = \min\left(f^{NRW}_{\text{clase}(m),d} \times L^{IDN}_{m,y}, \; 2 \times D^{billable}_{m,d}\right)
+\end{equation}
+
+\subsection{Fuentes de Agua (Water Sources)}
+
+Las fuentes de agua representan el proceso completo de captación y tratamiento consolidado en una ubicación. El BWF modela \textbf{tres tipos} de fuentes:
+
+\begin{table}[H]
+\centering
+\caption{Tipos de fuentes de agua y sus características}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Tipo} & \textbf{Capacidad típica} & \textbf{Costo operativo} & \textbf{Energía} & \textbf{Restricciones} \\
+\midrule
+Agua subterránea & $<$30 Mm$^3$/año & Bajo & Baja & Permisos de extracción \\
+Agua superficial & 30--60 Mm$^3$/año & Medio-Alto & Media & Caudal mínimo ríos \\
+Desalinización & 30--60 Mm$^3$/año & Alto & Alta & Tiempo de construcción \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{Agua Subterránea}
+
+\begin{itemize}
+    \item Fuentes \textbf{más pequeñas pero más económicas}
+    \item Requieren \textbf{menos tratamiento} (agua de mayor calidad natural)
+    \item Tienen un \textbf{permiso de extracción} anual ($m^3$/año)
+    \item La \textbf{sobreextracción} genera multas por desplazamiento hidrológico
+    \item La capacidad máxima no puede exceder el permiso en más del 30\%
+\end{itemize}
+
+\subsubsection{Agua Superficial}
+
+\begin{itemize}
+    \item Fuentes \textbf{más grandes pero más costosas}
+    \item Requieren \textbf{tratamiento extensivo}
+    \item Afectadas por \textbf{condiciones climáticas} (caudal de ríos Mosa y Rin)
+    \item Pueden \textbf{cerrarse temporalmente} si el caudal cae bajo umbrales ambientales
+    \item El \textbf{factor de disponibilidad} varía dinámicamente
+\end{itemize}
+
+\subsubsection{Desalinización}
+
+\begin{itemize}
+    \item Fuentes de \textbf{gran capacidad} pero \textbf{muy costosas}
+    \item Extremadamente \textbf{intensivas en energía}
+    \item \textbf{Tiempo de construcción incierto} (5--10 años)
+    \item Independientes de condiciones climáticas locales
+\end{itemize}
+
+\subsubsection{Costos de Producción}
+
+El costo de producción de agua en una fuente $s$ tiene cuatro componentes:
+
+\begin{equation}
+C_s(y) = C^{fixed}_s(y) + c^{energy}_s(y) \cdot V_s(y) + c^{non-energy}_s(y) \cdot V_s(y) + c^{extra}_s(y) \cdot \max(0, V_s(y) - V^{target}_s)
+\end{equation}
+
+donde:
+\begin{itemize}
+    \item $C^{fixed}_s(y)$: Costos fijos (personal, impuestos, mantenimiento)
+    \item $c^{energy}_s(y)$: Costo volumétrico de energía [€/m$^3$]
+    \item $c^{non-energy}_s(y)$: Costo volumétrico no energético (químicos, filtros)
+    \item $c^{extra}_s(y)$: Costo extra por operar sobre capacidad objetivo
+    \item $V^{target}_s = \text{Capacidad nominal} \times \text{Factor objetivo}$
+\end{itemize}
+
+\subsection{Estaciones de Bombeo (Pumping Stations)}
+
+Cada fuente de agua está asociada a una \textbf{estación de bombeo} que controla el flujo de salida.
+
+\begin{itemize}
+    \item Cada estación contiene \textbf{múltiples bombas idénticas} operando en paralelo
+    \item Las bombas tienen \textbf{vida útil limitada} y deben ser reemplazadas
+    \item Se pueden seleccionar de una \textbf{lista de opciones predefinidas}
+    \item El \textbf{consumo energético} se calcula mediante simulación EPANET
+\end{itemize}
+
+\subsubsection{Opciones de Bombas}
+
+\begin{table}[H]
+\centering
+\caption{Características de opciones de bombas (ejemplo)}
+\begin{tabular}{lccccc}
+\toprule
+\textbf{ID} & \textbf{Potencia (kW)} & \textbf{Caudal (m$^3$/h)} & \textbf{Altura (m)} & \textbf{Eficiencia (\%)} & \textbf{Vida útil (años)} \\
+\midrule
+PU001 & 75 & 200 & 40 & 78 & 20 \\
+PU002 & 150 & 400 & 50 & 82 & 25 \\
+PU003 & 300 & 800 & 60 & 85 & 30 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Tuberías y Conexiones (Pipes)}
+
+Las tuberías conectan las diferentes entidades del sistema (fuentes, municipios, nodos de interconexión).
+
+\subsubsection{Tipos de Conexiones}
+
+\begin{itemize}
+    \item \textbf{Conexiones provinciales}: Dentro de una misma provincia
+    \item \textbf{Conexiones interprovinciales}: Entre provincias (nivel nacional)
+\end{itemize}
+
+\subsubsection{Opciones de Tuberías}
+
+Cada conexión puede seleccionar una opción de tubería de un catálogo predefinido:
+
+\begin{table}[H]
+\centering
+\caption{Características de opciones de tuberías (ejemplo)}
+\begin{tabular}{lccccc}
+\toprule
+\textbf{ID} & \textbf{Diámetro (mm)} & \textbf{Material} & \textbf{Rugosidad} & \textbf{Costo (€/m)} & \textbf{Emisiones (kg CO$_2$/m)} \\
+\midrule
+PI001 & 300 & PVC & 0.01 & 150 & 25 \\
+PI002 & 500 & Acero & 0.05 & 350 & 60 \\
+PI003 & 800 & Hierro dúctil & 0.03 & 600 & 95 \\
+PI004 & 1200 & Acero & 0.05 & 1200 & 180 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{Características de las Tuberías}
+
+\begin{itemize}
+    \item \textbf{Vida útil}: Las tuberías envejecen y deben ser reemplazadas
+    \item \textbf{Emisiones embebidas}: Emisiones de CO$_2$ asociadas a la construcción
+    \item \textbf{Capacidad}: Determinada por diámetro y pérdidas por fricción
+    \item \textbf{Costo de capital}: Costo unitario $\times$ longitud de conexión
+\end{itemize}
+
+% ============================================
+% SECCIÓN 3: DRIVERS EXTERNOS
+% ============================================
+\section{Drivers Externos del Sistema}
+
+Los drivers externos son factores exógenos que influyen en el sistema pero están fuera del control de los participantes.
+
+\subsection{Sistema Climático}
+
+El clima afecta múltiples aspectos del sistema de agua:
+
+\begin{table}[H]
+\centering
+\caption{Variables climáticas y sus efectos}
+\begin{tabular}{llll}
+\toprule
+\textbf{Variable} & \textbf{Unidad} & \textbf{Efecto en el sistema} \\
+\midrule
+Temperatura & °C & Demanda estacional, caudal de ríos \\
+Precipitación & mm/día & Disponibilidad de agua superficial \\
+Evapotranspiración & mm/día & Recarga de acuíferos \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{Efectos del Clima}
+
+\begin{enumerate}
+    \item \textbf{Demanda de agua}: La temperatura máxima anual modula la demanda estacional
+    \item \textbf{Agua superficial}: Caudales bajos en ríos pueden cerrar temporalmente plantas de tratamiento
+    \item \textbf{Agua subterránea}: Afecta tasas de recarga y permisos de extracción
+\end{enumerate}
+
+\subsection{Sistema Energético}
+
+La energía es un componente crítico de los costos operativos:
+
+\begin{table}[H]
+\centering
+\caption{Variables del sistema energético}
+\begin{tabular}{llll}
+\toprule
+\textbf{Variable} & \textbf{Tipo} & \textbf{Unidad} & \textbf{Descripción} \\
+\midrule
+Precio electricidad & Exógeno dinámico & €/kWh & Varía por hora y año \\
+Factor emisiones red & Exógeno dinámico & tCO$_2$eq/kWh & Composición del mix eléctrico \\
+Costo paneles solares & Endógeno dinámico & €/kW & Decrece con tecnología \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{Energía Solar}
+
+Los participantes pueden instalar \textbf{paneles solares} en las fuentes de agua:
+
+\begin{itemize}
+    \item \textbf{Vida útil}: 25 años
+    \item \textbf{Generación}: Depende de irradiación solar (variable)
+    \item \textbf{Uso}: Solo para autoconsumo (no venta a la red)
+    \item \textbf{Beneficios}: Reduce costos eléctricos y emisiones
+\end{itemize}
+
+\subsection{Sistema Económico y Financiamiento}
+
+\subsubsection{Inflación}
+
+La inflación afecta todos los costos del sistema:
+\begin{itemize}
+    \item Costos de construcción
+    \item Costos operativos
+    \item Precios de energía
+    \item Tarifas de agua
+\end{itemize}
+
+\subsubsection{Financiamiento mediante Bonos}
+
+Cuando una empresa de agua incurre en \textbf{déficit}, debe emitir bonos:
+
+\begin{equation}
+\text{Deuda}_{w}(y+1) = \text{Deuda}_{w}(y) \cdot (1 + r) + \max(0, -\text{Balance}_{w}(y))
+\end{equation}
+
+donde $r$ es la tasa de interés de los bonos.
+
+\subsubsection{Ingresos por Agua}
+
+Los ingresos de cada empresa de agua provienen de las tarifas:
+
+\begin{equation}
+\text{REV}_w(y) = \sum_{m \in w} \left[ P^{fixed}_w(y) \cdot N^{conexiones}_m + P^{variable}_w(y) \cdot D^{billable}_{m}(y) \right]
+\end{equation}
+
+% ============================================
+% SECCIÓN 4: VARIABLES DE DECISIÓN
+% ============================================
+\section{Variables de Decisión}
+
+Los participantes toman dos tipos de decisiones estratégicas: \textbf{políticas} e \textbf{intervenciones}.
+
+\subsection{Políticas}
+
+Las políticas son reglas operacionales que permanecen vigentes hasta ser modificadas explícitamente.
+
+\subsubsection{Asignación del Presupuesto Nacional}
+
+Los participantes deben decidir cómo distribuir el presupuesto nacional entre las provincias:
+
+\begin{equation}
+\sum_{w=1}^{12} \alpha_w(y) = 1, \quad \alpha_w(y) \geq 0
+\end{equation}
+
+\textbf{Opciones predefinidas:}
+\begin{itemize}
+    \item \texttt{BY\_POPULATION}: Proporcional a la población
+    \item \texttt{BY\_INVERSE\_POPULATION}: Inversamente proporcional (apoya provincias pequeñas)
+    \item \texttt{BY\_INCOME}: Proporcional al ingreso
+    \item \texttt{BY\_INVERSE\_INCOME}: Inversamente proporcional al ingreso
+    \item \texttt{CUSTOM}: Asignación personalizada
+\end{itemize}
+
+\subsubsection{Política de Reducción de NRW}
+
+Cada empresa de agua decide el presupuesto y estrategia para reducir el agua no contabilizada:
+
+\begin{itemize}
+    \item \textbf{Presupuesto anual}: Monto destinado a mejora de infraestructura interna
+    \item \textbf{Estrategia de asignación}:
+    \begin{itemize}
+        \item \texttt{BY\_LEAK\_CLASS}: Prioriza municipios con peor clase NRW
+        \item \texttt{BY\_POPULATION}: Proporcional a la población
+        \item \texttt{CUSTOM}: Asignación personalizada por municipio
+    \end{itemize}
+\end{itemize}
+
+\subsubsection{Política de Precios del Agua}
+
+Cada empresa de agua define la estrategia de incremento de tarifas:
+
+\begin{itemize}
+    \item \texttt{BY\_INFLATION}: Ajuste automático por inflación
+    \item \texttt{CUSTOM}: Incrementos personalizados para:
+    \begin{itemize}
+        \item Componente fijo (€/conexión/año)
+        \item Componente variable (€/m$^3$)
+        \item Precio de venta interprovincial
+    \end{itemize}
+\end{itemize}
+
+\subsection{Intervenciones}
+
+Las intervenciones son modificaciones físicas al sistema especificadas anualmente.
+
+\subsubsection{Apertura de Nuevas Fuentes}
+
+\begin{tcolorbox}[colback=gray!10,colframe=gray!50,title=Sintaxis YAML]
+\begin{verbatim}
+OPEN_SOURCE:
+  - SOURCE_ID: SG0158
+    SOURCE_CAPACITY: 15000000  # m3/año
+\end{verbatim}
+\end{tcolorbox}
+
+\textbf{Restricciones:}
+\begin{itemize}
+    \item Fuentes subterráneas: Capacidad $\leq$ Permiso $\times$ 1.30
+    \item Fuentes superficiales: Capacidad $\leq$ Límite máximo definido
+    \item Desalinización: Capacidad $\leq$ Límite máximo definido
+    \item \textbf{Tiempo de construcción incierto}
+\end{itemize}
+
+\subsubsection{Cierre de Fuentes}
+
+\begin{tcolorbox}[colback=gray!10,colframe=gray!50,title=Sintaxis YAML]
+\begin{verbatim}
+CLOSE_SOURCE:
+  - SOURCE_ID: SG0173
+\end{verbatim}
+\end{tcolorbox}
+
+\textbf{Nota}: Una fuente cerrada \textbf{no puede reabrirse}.
+
+\subsubsection{Instalación de Tuberías}
+
+\begin{tcolorbox}[colback=gray!10,colframe=gray!50,title=Sintaxis YAML]
+\begin{verbatim}
+INSTALL_PIPE:
+  - CONNECTION_ID: CN0089
+    PIPE_ID: PI003
+\end{verbatim}
+\end{tcolorbox}
+
+\subsubsection{Instalación de Bombas}
+
+\begin{tcolorbox}[colback=gray!10,colframe=gray!50,title=Sintaxis YAML]
+\begin{verbatim}
+INSTALL_PUMPS:
+  - SOURCE_ID: SG0158
+    PUMP_ID: PU002
+    NUM_PUMPS: 4
+    BEHAVIOUR: NEW  # o REPLACE
+\end{verbatim}
+\end{tcolorbox}
+
+\subsubsection{Instalación de Paneles Solares}
+
+\begin{tcolorbox}[colback=gray!10,colframe=gray!50,title=Sintaxis YAML]
+\begin{verbatim}
+INSTALL_SOLAR:
+  - SOURCE_ID: SG0158
+    CAPACITY: 500  # kW
+\end{verbatim}
+\end{tcolorbox}
+
+% ============================================
+% SECCIÓN 5: OBJETIVOS
+% ============================================
+\section{Objetivos de Optimización}
+
+El BWF es un problema \textbf{multi-objetivo} con cuatro métricas de evaluación principales.
+
+\subsection{Viabilidad Financiera}
+
+\textbf{Objetivo}: Minimizar la deuda acumulada al final del horizonte de planificación.
+
+El balance financiero de cada empresa de agua evoluciona según:
+
+\begin{equation}
+F_{w}(y+1) = F_{w}(y) + B(y) \cdot \alpha_w(y) - \text{CAPEX}_w(y) - \text{OPEX}_w(y) - \text{INT}_w(y) + \text{REV}_{w}(y)
+\end{equation}
+
+donde:
+\begin{itemize}
+    \item $B(y)$: Presupuesto nacional en el año $y$
+    \item $\alpha_w(y)$: Fracción asignada a la empresa $w$
+    \item $\text{CAPEX}_w(y)$: Costos de capital (nuevas fuentes, tuberías, bombas, solar)
+    \item $\text{OPEX}_w(y)$: Costos operativos (energía, tratamiento, mantenimiento)
+    \item $\text{INT}_w(y)$: Intereses sobre deuda acumulada
+    \item $\text{REV}_w(y)$: Ingresos por venta de agua
+\end{itemize}
+
+\textbf{Métrica de evaluación}: Deuda total al final ($y = 2100$)
+
+\subsection{Minimización de Emisiones GHG}
+
+\textbf{Objetivo}: Minimizar las emisiones totales de gases de efecto invernadero.
+
+\begin{equation}
+\text{GHG}_w(y) = \text{GHG}_w^{emb}(y) + \text{GHG}_w^{op}(y)
+\end{equation}
+
+\subsubsection{Emisiones Embebidas (Construcción)}
+
+Solo las nuevas tuberías tienen emisiones embebidas:
+
+\begin{equation}
+\text{GHG}_w^{emb}(y) = \sum_{c \in \mathcal{C}_w} \mathbf{1}_{c \text{ activada en } y} \cdot EF_{p_c}(y) \cdot L_c
+\end{equation}
+
+donde $EF_{p_c}(y)$ es el factor de emisión de la opción de tubería seleccionada y $L_c$ es la longitud de la conexión.
+
+\subsubsection{Emisiones Operacionales}
+
+\begin{equation}
+\text{GHG}_w^{op}(y) = \sum_{t \in \mathcal{Y}} \left[ \sum_{s \in \mathcal{S}_w} E_s(t) \cdot EF_s(t) + \sum_{p \in \mathcal{P}_w} E_p(t) \cdot EF_p(t) \right]
+\end{equation}
+
+donde $E_s(t)$ y $E_p(t)$ son los consumos energéticos de fuentes y bombas, y $EF_s(t)$, $EF_p(t)$ son los factores de emisión (considerando paneles solares si están instalados).
+
+\subsection{Confiabilidad del Servicio}
+
+\textbf{Objetivo}: Maximizar la confiabilidad (minimizar demanda no atendida).
+
+\begin{equation}
+\text{Rel}_m(y) = 1 - \frac{U_m(y)}{D_m(y)}
+\end{equation}
+
+donde $U_m(y)$ es la demanda no entregada y $D_m(y)$ es la demanda total facturable.
+
+\textbf{Métrica de evaluación}: Mínima confiabilidad observada en todos los municipios y años.
+
+\subsection{Asequibilidad y Equidad}
+
+\textbf{Objetivo}: Minimizar la fracción de ingreso que los hogares de bajos ingresos gastan en agua.
+
+\begin{equation}
+AF_w(y) = \frac{P_w^{fixed}(y) + P_w^{variable}(y) \cdot D^{life}}{DI_w^{p20}(y)}
+\end{equation}
+
+donde:
+\begin{itemize}
+    \item $D^{life}$: Volumen de subsistencia (mínimo necesario por persona)
+    \item $DI_w^{p20}(y)$: Percentil 20 del ingreso disponible en la provincia
+\end{itemize}
+
+\textbf{Métrica de evaluación}: Máxima inequidad observada entre empresas de agua.
+
+% ============================================
+% SECCIÓN 6: INCERTIDUMBRES
+% ============================================
+\section{Caracterización de la Incertidumbre}
+
+El BWF presenta \textbf{incertidumbre profunda} en múltiples parámetros del sistema.
+
+\subsection{Clasificación de Incertidumbres}
+
+\begin{table}[H]
+\centering
+\caption{Clasificación de incertidumbres en el problema BWF}
+\begin{tabular}{llll}
+\toprule
+\textbf{Nivel} & \textbf{Tipo} & \textbf{Ejemplos en BWF} & \textbf{Característica} \\
+\midrule
+1 & Aleatoria & Variación diaria de demanda & Distribución conocida \\
+2 & Epistémica & Proyecciones de población & Rangos aproximados \\
+3 & Profunda & Eventos climáticos extremos & Sin distribución conocida \\
+& & Cambios regulatorios & Posibles sorpresas \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Fuentes Específicas de Incertidumbre}
+
+\subsubsection{Población y Demografía}
+
+\begin{itemize}
+    \item \textbf{Proyecciones}: Valores esperados con rangos superior e inferior
+    \item \textbf{Eventos extremos}: Migraciones masivas por conflictos o cambio climático pueden exceder rangos proyectados
+\end{itemize}
+
+\subsubsection{Tiempos de Construcción}
+
+\begin{itemize}
+    \item \textbf{Desalinizadoras}: Planificación de 5 años, posibles retrasos hasta 10 años
+    \item \textbf{Agua superficial}: Similar incertidumbre en permisos y construcción
+\end{itemize}
+
+\subsubsection{Clima y Disponibilidad de Agua}
+
+\begin{itemize}
+    \item \textbf{Caudales de ríos}: Afectados por temperatura y precipitación
+    \item \textbf{Recarga de acuíferos}: Incierta a largo plazo
+    \item \textbf{Eventos extremos}: Sequías prolongadas, inundaciones
+\end{itemize}
+
+\subsubsection{Sistema Energético}
+
+\begin{itemize}
+    \item \textbf{Precios de electricidad}: Alta volatilidad
+    \item \textbf{Composición del mix eléctrico}: Transición energética incierta
+    \item \textbf{Costos de tecnología solar}: Tendencia decreciente pero incierta
+\end{itemize}
+
+\subsubsection{Regulación y Política}
+
+\begin{itemize}
+    \item \textbf{Permisos de extracción}: Pueden cambiar por decisiones políticas
+    \item \textbf{Multas por sobreextracción}: Montos definidos por ley, pueden modificarse
+    \item \textbf{Estándares de servicio}: Pueden endurecerse con el tiempo
+\end{itemize}
+
+\subsection{Información Revelada entre Etapas}
+
+Al final de cada etapa de 25 años, los participantes reciben:
+
+\begin{enumerate}
+    \item \textbf{Observaciones históricas} de todas las variables del sistema
+    \item \textbf{Valores realizados} de incertidumbres (población real, clima real, etc.)
+    \item \textbf{Estado actual} de la infraestructura
+    \item \textbf{Desempeño financiero} detallado
+\end{enumerate}
+
+% ============================================
+% SECCIÓN 7: SIMULACIÓN HIDRÁULICA
+% ============================================
+\section{Simulación Hidráulica}
+
+La factibilidad física de cada configuración de red se verifica mediante simulación hidráulica en \textbf{EPANET}.
+
+\subsection{Modo de Análisis}
+
+El sistema se simula en modo \textbf{Pressure-Driven Analysis (PDA)} con:
+
+\begin{itemize}
+    \item \textbf{Presión mínima de servicio}: 30 metros de columna de agua
+    \item \textbf{Resolución temporal}: Simulación horaria para el año representativo
+    \item \textbf{Demanda}: Patrones horarios generados por el modelo de demanda
+\end{itemize}
+
+\subsection{Verificación de Factibilidad}
+
+Una solución es \textbf{infactible} si:
+
+\begin{itemize}
+    \item La presión en algún nodo cae por debajo del umbral mínimo
+    \item El sistema no puede satisfacer la demanda (genera demanda no atendida)
+    \item Hay componentes desconectados en la red
+\end{itemize}
+
+\subsection{Cálculo de Consumo Energético}
+
+El consumo energético de las bombas se obtiene directamente de la simulación EPANET:
+
+\begin{equation}
+E_{pump}(t) = \frac{\rho \cdot g \cdot Q(t) \cdot H(t)}{\eta_{pump}} \quad [\text{kWh}]
+\end{equation}
+
+donde $Q(t)$ es el caudal, $H(t)$ es la altura de bombeo, y $\eta_{pump}$ es la eficiencia.
+
+% ============================================
+% SECCIÓN 8: FORMATO DE DATOS
+% ============================================
+\section{Formato de Datos y Archivos}
+
+\subsection{Estructura de Archivos}
+
+Los datos del problema se organizan en carpetas temáticas:
+
+\begin{verbatim}
+water_futures_battle-data/
+├── configuration.yaml          # Configuración general
+├── masterplan.yaml             # Plantilla de solución
+├── jurisdictions/              # Provincias y municipios
+│   ├── jurisdictions-static_properties.xlsx
+│   └── municipalities-dynamic_properties.xlsx
+├── sources/                    # Fuentes de agua
+│   ├── sources-static_properties.xlsx
+│   ├── groundwater-dynamic_properties.xlsx
+│   ├── surface_water-dynamic_properties.xlsx
+│   └── desalination-dynamic_properties.xlsx
+├── pumping_stations/           # Estaciones de bombeo
+├── pumps/                      # Opciones de bombas
+├── pipes/                      # Opciones de tuberías
+├── connections/                # Conexiones posibles
+├── water_demand_model/         # Modelo de demanda
+├── nrw_model/                  # Modelo de NRW
+├── epanet-networks/            # Redes EPANET por provincia
+│   ├── netherlands-2025.inp    # Red nacional
+│   ├── noord_holland-2025.inp  # Red provincial NH
+│   └── ...
+└── raw-data/                   # Datos crudos de referencia
+\end{verbatim}
+
+\subsection{Tipos de Propiedades}
+
+\begin{table}[H]
+\centering
+\caption{Clasificación de propiedades en los archivos de datos}
+\begin{tabular}{lll}
+\toprule
+\textbf{Tipo} & \textbf{Descripción} & \textbf{Ejemplo} \\
+\midrule
+Static & No cambia durante la simulación & Ubicación geográfica \\
+Dynamic Exogenous & Cambia, fuera del control del participante & Población \\
+Dynamic Endogenous & Cambia según decisiones del sistema & Edad de tuberías \\
+Option & Variable de decisión del participante & Presupuesto NRW \\
+Uncertain & Valor con incertidumbre & Tiempo de construcción \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Formato del Masterplan}
+
+El masterplan que los participantes deben entregar sigue el formato YAML:
+
+\begin{verbatim}
+years:
+  - year: 2026
+    national_policies:
+      budget_allocation:
+        policy: CUSTOM
+        policy_args:
+          NH: 0.15
+          ZH: 0.18
+          ...
+    
+    water_utilities:
+      - utility: NH
+        policies:
+          nrw_reduction:
+            budget: 25000000
+            policy: BY_LEAK_CLASS
+          pricing:
+            policy: CUSTOM
+            policy_args:
+              fixed_component: 0.025
+              variable_component: 0.020
+        
+        interventions:
+          open_source:
+            - source_id: SG0042
+              source_capacity: 15000000
+          install_pipe:
+            - connection_id: CN0089
+              pipe_id: PI003
+          install_solar:
+            - source_id: SG0042
+              capacity: 500
+\end{verbatim}
+
+% ============================================
+% SECCIÓN 9: EVALUACIÓN
+% ============================================
+\section{Proceso de Evaluación}
+
+\subsection{Evaluador Open-Source}
+
+Las soluciones se evalúan mediante un \textbf{framework open-source} que:
+
+\begin{enumerate}
+    \item Lee el masterplan en formato YAML
+    \item Simula la evolución del sistema año por año
+    \item Ejecuta simulaciones hidráulicas en EPANET
+    \item Calcula las métricas de desempeño
+    \item Genera informes de resultados
+\end{enumerate}
+
+\subsection{Ranking de la Competencia}
+
+\begin{tcolorbox}[colback=orange!10,colframe=orange!80!black,title=Importante]
+La \textbf{fórmula de ranking no se revela} a los participantes. El ranking puede:
+\begin{itemize}
+    \item Usar agregación ponderada (con pesos potencialmente variables)
+    \item Aplicar umbrales mínimos de confiabilidad
+    \item Usar métodos multi-criterio personalizados
+\end{itemize}
+Los participantes deben navegar el espacio multi-objetivo según su propio criterio.
+\end{tcolorbox}
+
+\subsection{Métricas Resumidas}
+
+\begin{table}[H]
+\centering
+\caption{Resumen de métricas de evaluación}
+\begin{tabular}{llll}
+\toprule
+\textbf{Métrica} & \textbf{Objetivo} & \textbf{Unidad} & \textbf{Mejor} \\
+\midrule
+Deuda final & Minimizar & € & Menor \\
+Emisiones GHG totales & Minimizar & tCO$_2$eq & Menor \\
+Confiabilidad mínima & Maximizar & \% & Mayor \\
+Inequidad máxima & Minimizar & fracción & Menor \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ============================================
+% SECCIÓN 10: CONCLUSIONES
+% ============================================
+\section{Resumen del Problema}
+
+\begin{tcolorbox}[colback=water!10,colframe=water,title=Resumen Ejecutivo del Problema BWF]
+
+\textbf{Sistema}: Red nacional de agua potable de los Países Bajos (sintética)
+
+\textbf{Horizonte}: 75 años (2025--2100) divididos en 3 etapas de 25 años
+
+\textbf{Escala}: 12 provincias, cientos de municipios, múltiples fuentes y conexiones
+
+\textbf{Objetivos} (multi-objetivo):
+\begin{enumerate}
+    \item Minimizar deuda financiera
+    \item Minimizar emisiones de GHG
+    \item Maximizar confiabilidad del servicio
+    \item Minimizar inequidad de precios
+\end{enumerate}
+
+\textbf{Decisiones}:
+\begin{itemize}
+    \item Políticas: Asignación de presupuesto, reducción NRW, precios
+    \item Intervenciones: Fuentes, tuberías, bombas, paneles solares
+\end{itemize}
+
+\textbf{Incertidumbres}: Población, clima, energía, regulación, tiempos de construcción
+
+\textbf{Verificación}: Simulación hidráulica en EPANET (modo PDA)
+
+\textbf{Adaptabilidad}: Revisión del masterplan cada 25 años con información actualizada
+
+\end{tcolorbox}
+
+% ============================================
+% BIBLIOGRAFÍA
+% ============================================
+\section*{Referencias}
+
+\begin{itemize}
+    \item Water-Futures Project: \url{https://waterfutures.eu/}
+    \item Repositorio de la competencia: \url{https://github.com/WaterFutures/water-futures-battle}
+    \item Zenodo (datos archivados): DOI 10.5281/zenodo.17698299
+    \item CBS (Centraal Bureau voor de Statistiek): \url{https://www.cbs.nl}
+    \item KNMI (Royal Netherlands Meteorological Institute): \url{https://www.knmi.nl}
+    \item Vewin (Asociación de empresas de agua holandesas): \url{https://www.vewin.nl}
+    \item EPANET: \url{https://www.epa.gov/water-research/epanet}
+\end{itemize}
+
+\end{document}

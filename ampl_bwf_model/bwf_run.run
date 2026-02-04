@@ -1,0 +1,337 @@
+########################################################################
+# BATTLE OF WATER FUTURES - SCRIPT DE EJECUCIÓN AMPL
+########################################################################
+# Script para resolver el modelo de optimización BWF
+########################################################################
+
+# Resetear AMPL
+reset;
+
+# Opciones de visualización
+option display_width 120;
+option display_1col 0;
+option solution_precision 4;
+
+########################################################################
+# CARGAR MODELO Y DATOS
+########################################################################
+
+printf "\n========================================\n";
+printf "BATALLA DEL AGUA DEL FUTURO (BWF)\n";
+printf "Modelo de Optimización Multi-Objetivo\n";
+printf "========================================\n\n";
+
+printf "Cargando modelo...\n";
+model bwf_model.mod;
+
+printf "Cargando datos...\n";
+data bwf_data.dat;
+
+printf "Modelo y datos cargados exitosamente.\n\n";
+
+########################################################################
+# CONFIGURACIÓN DEL SOLVER
+########################################################################
+
+# Opciones para usar diferentes solvers según disponibilidad
+# Descomentar el solver disponible en tu sistema
+
+# Opción 1: CPLEX (recomendado para problemas MINLP)
+# option solver cplex;
+# option cplex_options 'mipgap=0.01 timelimit=3600';
+
+# Opción 2: Gurobi (alternativa excelente)
+# option solver gurobi;
+# option gurobi_options 'mipgap=0.01 timelimit=3600 nonconvex=2';
+
+# Opción 3: BARON (para MINLP no convexos)
+# option solver baron;
+# option baron_options 'maxtime=3600 epsa=0.001';
+
+# Opción 4: Bonmin (open source para MINLP)
+option solver bonmin;
+option bonmin_options 'bonmin.time_limit=3600 bonmin.allowable_gap=0.01';
+
+# Opción 5: IPOPT (para relajación continua)
+# option solver ipopt;
+# option ipopt_options 'max_iter=1000 tol=1e-6';
+
+# Opción 6: KNITRO (comercial, muy potente)
+# option solver knitro;
+# option knitro_options 'maxit=1000 opttol=1e-6';
+
+printf "Solver configurado.\n\n";
+
+########################################################################
+# ESTADÍSTICAS DEL MODELO
+########################################################################
+
+printf "========================================\n";
+printf "ESTADÍSTICAS DEL MODELO\n";
+printf "========================================\n\n";
+
+printf "CONJUNTOS:\n";
+printf "  Años:              %3d\n", card(YEARS);
+printf "  Provincias:        %3d\n", card(PROVINCES);
+printf "  Municipios:        %3d\n", card(MUNICIPALITIES);
+printf "  Fuentes:           %3d\n", card(SOURCES);
+printf "  Conexiones:        %3d\n", card(CONNECTIONS);
+printf "  Escenarios:        %3d\n", card(SCENARIOS);
+printf "  Periodos:          %3d\n", card(PERIODS);
+printf "  Horas:             %3d\n\n", card(HOURS);
+
+expand _nvars, _ncons;
+printf "\n";
+
+########################################################################
+# INICIALIZACIÓN DE VARIABLES
+########################################################################
+
+printf "========================================\n";
+printf "INICIALIZANDO VARIABLES\n";
+printf "========================================\n\n";
+
+# Inicializar presupuesto equitativamente
+let {p in PROVINCES, y in YEARS} budget_allocation[p, y] := 1.0 / card(PROVINCES);
+
+# Inicializar precios con valores iniciales
+let {p in PROVINCES, y in YEARS} water_price_fixed[p, y] := water_price_fixed_init[p];
+let {p in PROVINCES, y in YEARS} water_price_var[p, y] := water_price_var_init[p];
+
+# Fuentes operacionales al inicio
+let {s in SOURCES, y in YEARS: ord(y) = 1}
+    source_operational[s, y] := if source_capacity_initial[s] > 0 then 1 else 0;
+
+# Capacidad inicial
+let {s in SOURCES, y in YEARS: ord(y) = 1}
+    source_capacity[s, y] := source_capacity_initial[s];
+
+# Tuberías activas inicialmente
+let {c in CONNECTIONS, po in PIPE_OPTIONS, y in YEARS: ord(y) = 1}
+    pipe_active[c, po, y] := if conn_exists_initial[c] = 1 and ord(po) = 2 then 1 else 0;
+
+# NRW inicial
+let {m in MUNICIPALITIES, y in YEARS: ord(y) = 1}
+    nrw_rate[m, y] := nrw_rate_initial[m];
+
+# Presión inicial razonable
+let {sc in SCENARIOS, n in NODES, y in YEARS, p in PERIODS, h in HOURS}
+    pressure[sc, n, y, p, h] := 50;
+
+printf "Variables inicializadas.\n\n";
+
+########################################################################
+# RESOLVER EL MODELO
+########################################################################
+
+printf "========================================\n";
+printf "RESOLVIENDO MODELO\n";
+printf "========================================\n\n";
+
+printf "Iniciando optimización...\n";
+printf "Esto puede tomar varios minutos...\n\n";
+
+# Capturar tiempo de inicio
+param start_time;
+let start_time := _ampl_time;
+
+# Resolver
+solve;
+
+# Capturar tiempo final
+param end_time;
+let end_time := _ampl_time;
+param solve_time := end_time - start_time;
+
+########################################################################
+# REPORTAR RESULTADOS
+########################################################################
+
+printf "\n========================================\n";
+printf "RESULTADOS DE LA OPTIMIZACIÓN\n";
+printf "========================================\n\n";
+
+printf "Estado del solver: %s\n", solve_result;
+printf "Tiempo de solución: %.2f segundos\n\n", solve_time;
+
+# Verificar si se encontró solución
+if solve_result = "solved" or solve_result = "limit" or solve_result = "suboptimal" then {
+
+    printf "----------------------------------------\n";
+    printf "FUNCIÓN OBJETIVO\n";
+    printf "----------------------------------------\n\n";
+
+    printf "Valor total objetivo:      %15.2f\n", total_objective;
+    printf "\nComponentes del objetivo:\n";
+    printf "  Deuda total final:       %15.2f €\n", obj_debt;
+    printf "  Emisiones GHG totales:   %15.2f kgCO2\n", obj_emissions;
+    printf "  Confiabilidad mínima:    %15.4f %%\n", obj_min_reliability * 100;
+    printf "  Inequidad máxima:        %15.4f\n\n", obj_max_affordability;
+
+    printf "----------------------------------------\n";
+    printf "RESUMEN FINANCIERO\n";
+    printf "----------------------------------------\n\n";
+
+    printf "Deuda final por provincia:\n";
+    for {p in PROVINCES} {
+        printf "  %s: ", p;
+        let average_debt := sum{sc in SCENARIOS} (prob_scenario[sc] * debt[sc, p, last(YEARS)]) / sum{sc in SCENARIOS} prob_scenario[sc];
+        printf "%12.2f € (promedio escenarios)\n", average_debt;
+    }
+    printf "\n";
+
+    printf "----------------------------------------\n";
+    printf "INFRAESTRUCTURA INSTALADA\n";
+    printf "----------------------------------------\n\n";
+
+    printf "FUENTES DE AGUA:\n";
+    for {s in SOURCES} {
+        for {y in YEARS} {
+            if source_open[s, y] > 0.5 then {
+                printf "  %s abierta en %d con capacidad %.0f m³/año\n",
+                    s, y, source_capacity[s, y];
+            }
+        }
+    }
+    printf "\n";
+
+    printf "TUBERÍAS NUEVAS:\n";
+    let count_new_pipes := 0;
+    for {c in CONNECTIONS, po in PIPE_OPTIONS, y in YEARS} {
+        if pipe_install[c, po, y] > 0.5 then {
+            printf "  %s: tubería %s instalada en %d (%.0f m)\n",
+                c, po, y, conn_length[c];
+            let count_new_pipes := count_new_pipes + 1;
+        }
+    }
+    if count_new_pipes = 0 then
+        printf "  No se instalaron tuberías nuevas.\n";
+    printf "\n";
+
+    printf "PANELES SOLARES:\n";
+    for {s in SOURCES, y in YEARS} {
+        if solar_capacity[s, y] > 0.1 then {
+            printf "  %s: %.2f kW en %d\n", s, solar_capacity[s, y], y;
+        }
+    }
+    printf "\n";
+
+    printf "----------------------------------------\n";
+    printf "CONFIABILIDAD POR MUNICIPIO (promedio)\n";
+    printf "----------------------------------------\n\n";
+
+    for {m in MUNICIPALITIES} {
+        let avg_rel := sum{sc in SCENARIOS, y in YEARS}
+            (prob_scenario[sc] * reliability[sc, m, y]) / (card(SCENARIOS) * card(YEARS));
+        printf "  %s: %6.2f%%\n", m, avg_rel * 100;
+    }
+    printf "\n";
+
+    printf "----------------------------------------\n";
+    printf "ASIGNACIÓN DE PRESUPUESTO (año final)\n";
+    printf "----------------------------------------\n\n";
+
+    for {p in PROVINCES} {
+        printf "  %s: %6.2f%%\n", p, budget_allocation[p, last(YEARS)] * 100;
+    }
+    printf "\n";
+
+} else {
+    printf "\n*** ADVERTENCIA: No se encontró solución factible ***\n";
+    printf "Revise las restricciones y parámetros del modelo.\n\n";
+}
+
+########################################################################
+# EXPORTAR RESULTADOS A ARCHIVOS
+########################################################################
+
+printf "========================================\n";
+printf "EXPORTANDO RESULTADOS\n";
+printf "========================================\n\n";
+
+# Exportar función objetivo
+printf "Exportando función objetivo...\n";
+printf "%15s %15s %15s %15s %15s\n",
+    "Total", "Deuda", "Emisiones", "Confiabilidad", "Inequidad"
+    > results_objective.txt;
+printf "%15.4f %15.2f %15.2f %15.4f %15.4f\n",
+    total_objective, obj_debt, obj_emissions, obj_min_reliability, obj_max_affordability
+    >> results_objective.txt;
+close results_objective.txt;
+
+# Exportar deuda por provincia y escenario
+printf "Exportando deuda por provincia...\n";
+printf "%15s %15s %10s %15s\n", "Scenario", "Province", "Year", "Debt"
+    > results_debt.txt;
+for {sc in SCENARIOS, p in PROVINCES, y in YEARS} {
+    printf "%15s %15s %10d %15.2f\n", sc, p, y, debt[sc, p, y]
+        >> results_debt.txt;
+}
+close results_debt.txt;
+
+# Exportar confiabilidad
+printf "Exportando confiabilidad...\n";
+printf "%15s %15s %10s %15s\n", "Scenario", "Municipality", "Year", "Reliability"
+    > results_reliability.txt;
+for {sc in SCENARIOS, m in MUNICIPALITIES, y in YEARS} {
+    printf "%15s %15s %10d %15.6f\n", sc, m, y, reliability[sc, m, y]
+        >> results_reliability.txt;
+}
+close results_reliability.txt;
+
+# Exportar infraestructura instalada
+printf "Exportando decisiones de infraestructura...\n";
+printf "%15s %10s %15s\n", "Source", "Year", "Capacity"
+    > results_infrastructure.txt;
+for {s in SOURCES, y in YEARS} {
+    if source_capacity[s, y] > 0 then {
+        printf "%15s %10d %15.2f\n", s, y, source_capacity[s, y]
+            >> results_infrastructure.txt;
+    }
+}
+close results_infrastructure.txt;
+
+printf "\nResultados exportados exitosamente.\n";
+printf "  - results_objective.txt\n";
+printf "  - results_debt.txt\n";
+printf "  - results_reliability.txt\n";
+printf "  - results_infrastructure.txt\n\n";
+
+########################################################################
+# ANÁLISIS DE SENSIBILIDAD (OPCIONAL)
+########################################################################
+
+# Descomentar para ejecutar análisis de sensibilidad
+
+# printf "========================================\n";
+# printf "ANÁLISIS DE SENSIBILIDAD\n";
+# printf "========================================\n\n";
+#
+# # Variar pesos de la función objetivo
+# param weight_variations := 5;
+#
+# printf "Variando peso de emisiones...\n\n";
+# for {i in 1..weight_variations} {
+#     let weight_emissions := 0.1 + (i-1) * 0.2;
+#     let weight_debt := 1 - weight_emissions - weight_reliability - weight_affordability;
+#
+#     solve;
+#
+#     printf "Peso emisiones = %.2f: Objetivo = %.4f, Emisiones = %.2f\n",
+#         weight_emissions, total_objective, obj_emissions;
+# }
+
+########################################################################
+# FINALIZAR
+########################################################################
+
+printf "\n========================================\n";
+printf "EJECUCIÓN COMPLETADA\n";
+printf "========================================\n\n";
+
+printf "Modelo BWF resuelto exitosamente.\n";
+printf "Universidad de los Andes - 2026\n\n";
+
+# Mantener variables en memoria para inspección interactiva
+# (comentar la siguiente línea si se ejecuta en batch)
+# option keep_variables 1;

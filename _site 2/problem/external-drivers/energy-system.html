@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en-US">
+  <head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" href="/water-futures-battle/assets/css/style.css?v=3bce4186fbebaafca4f7892185db790019bcb40b">
+    <title>Energy System {#sec:energy-model}</title>
+  </head>
+  <body>
+    <!-- Page Header with Navigation -->
+    <header class="page-header" role="banner">
+      <h1 class="project-name">Battle of the Water Futures 🚰</h1>
+      <h2 class="project-tagline">Battle of the Water Futures website for general information, updates, and documentation.</h2>
+      
+      <!-- Navigation -->
+      
+      <nav class="site-nav">
+  
+    <a href="/water-futures-battle/" 
+       >
+       Home
+    </a>
+  
+    <a href="/water-futures-battle/motivation.html" 
+       >
+       Motivation
+    </a>
+  
+    <a href="/water-futures-battle/participating.html" 
+       >
+       Participate
+    </a>
+  
+    <a href="/water-futures-battle/problem/" 
+       >
+       The BWF Problem
+    </a>
+  
+    <a href="/water-futures-battle/team.html" 
+       >
+       Team
+    </a>
+  
+    <a href="/water-futures-battle/contact.html" 
+       >
+       Contact Us
+    </a>
+  
+</nav>
+      
+    </header>
+
+    <main id="content" class="main-content" role="main">
+      <div>
+        <nav class="problem-nav">
+    
+    
+      
+    
+  
+    
+  
+    
+  
+    
+      
+        <div class="subpnav">
+          
+            <a href="/water-futures-battle/problem/system-description/"
+              >
+              System Description
+            </a>
+          
+            <a href="/water-futures-battle/problem/external-drivers/"
+              class="active">
+              External Drivers
+            </a>
+          
+            <a href="/water-futures-battle/problem/system-interventions/"
+              >
+              System Interventions
+            </a>
+          
+            <a href="/water-futures-battle/problem/system-requirements/"
+              >
+              System Requirements
+            </a>
+          
+        </div>
+      
+    
+  
+    
+  
+    
+  
+</nav>
+      </div>
+
+      <h3 id="sec:energy-model">Energy System</h3>
+
+<p>We will model the following three different parameters for the evaluation of the WDS.</p>
+
+<table>
+  <thead>
+    <tr>
+      <th style="text-align: left">Property</th>
+      <th style="text-align: left">Type</th>
+      <th style="text-align: left">Scope</th>
+      <th style="text-align: left">Unit</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="text-align: left">Elecricity price</td>
+      <td style="text-align: left">Dynamic Exogenous</td>
+      <td style="text-align: left">National</td>
+      <td style="text-align: left">$\text{€}/kWh$</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">Greenhouse gas emission by electricity production</td>
+      <td style="text-align: left">Dynamic Exogenous</td>
+      <td style="text-align: left">National</td>
+      <td style="text-align: left">tCO2eq/kWh</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">Unit costs for solar pv panel</td>
+      <td style="text-align: left">Dynamic Endogenous</td>
+      <td style="text-align: left">National</td>
+      <td style="text-align: left">$\text{€}/kW$</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>: Energy system model’s properties review. {#tbl:es-properties}</p>
+
+<p>We assume yearly changes in electricity price roughly influenced by inflation but with a high uncertainty. Due to different electricity demands during the day, the electricity price will change hourly following a daily pattern with peaks during the working hours and lows during the night. For each kWh obtained from the power suppliers we will estimate the produced greenhouse gas emissions from generating the energy. This value may change yearly due to different compositions of the electricity generation. The alternative to buying electricity from a power supplier is to generate it from solar pv panels that also come with specific costs. These costs may change yearly due to more efficiency and different climate conditions.</p>
+
+<p>The action the participants can do is to install solar pv panels on pump stations at any time, that will have a lifespan of 25 years. The main objective is to achieve low electricity costs in the WDS. As a secondary objective the greenhouse gas emissions produced by the WDS should be minimized.</p>
+
+
+
+      <footer class="site-footer">
+        <div>
+          <nav class="problem-nav"><a href="/water-futures-battle/problem/external-drivers/climate.html" class="nav-arrow prev-page">
+    &#9664; </a><div class="subsubpnav"><a href="/water-futures-battle/problem/external-drivers/climate.html"
+               >
+              Climate
+            </a><a href="/water-futures-battle/problem/external-drivers/energy-system.html"
+               class="active">
+              Energy System
+            </a><a href="/water-futures-battle/problem/external-drivers/economy-financing.html"
+               >
+              Economy and Financing
+            </a></div><a href="/water-futures-battle/problem/external-drivers/economy-financing.html" class="nav-arrow next-page">
+    &#9654; </a></nav>
+        </div>
+        <div class="erc-ack">
+          <img src="/water-futures-battle/assets/img/erc-logo.png" alt="ERC Logo" class="erc-logo">
+          <span>
+            Water-Futures has received funding from the European Research Council (ERC) under a Synergy Grant (Grant Agreement No. 951424).
+          </span>
+        </div>
+      </footer>
+      <span class="site-footer-credits">© 2025 Battle of the Water Futures 🚰</span>
+      
+    </main>
+  </body>
+</html>

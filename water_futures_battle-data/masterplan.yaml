@@ -1,0 +1,46 @@
+#this is the file that participants are going to submit with their interventions
+
+years:
+  - year: 2026
+    PVs:
+      - PV: UTR
+        ACTIONS:
+          - INSTALL_SOURCE:
+              SOURCE_ID: SD002
+              SOURCE_CAPACITY: 100
+          - INSTALL_PIPE:
+              CONN_1_ID: GE001
+              CONN_2_ID: GE002
+              PIPE_ID: 1            # The index of the pipe in the available pipes list
+
+      - PV: NH
+        ACTIONS:
+          - INSTALL_SOURCE:
+              SOURCE_ID: SD003
+              SOURCE_CAPACITY: 150
+          - INSTALL_PIPE:
+              CONN_1_ID: GE003
+              CONN_2_ID: GE004
+              PIPE_ID: 2
+
+  - year: 2027
+    PVs:
+      - PV: UTR
+        ACTIONS:
+          - INSTALL_SOURCE:
+              SOURCE_ID: SD004
+              SOURCE_CAPACITY: 120
+          - INSTALL_PIPE:
+              CONN_1_ID: GE005
+              CONN_2_ID: GE006
+              PIPE_ID: 3
+
+      - PV: NH
+        ACTIONS:
+          - INSTALL_SOURCE:
+              SOURCE_ID: SD005
+              SOURCE_CAPACITY: 180
+          - INSTALL_PIPE:
+              CONN_1_ID: GE007
+              CONN_2_ID: GE008
+              PIPE_ID: 4

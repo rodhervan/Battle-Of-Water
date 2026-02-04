@@ -1,0 +1,120 @@
+\documentclass[11pt,a4paper]{article}
+
+% ============================================
+% PACKAGES
+% ============================================
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{geometry}
+\usepackage{natbib}
+\usepackage{setspace}
+\geometry{margin=2.5cm}
+
+% ============================================
+% DOCUMENT INFO
+% ============================================
+\title{
+    \textbf{A Hybrid Multi-Objective Framework for Long-Term Water Infrastructure Planning Under Deep Uncertainty: Integrating Evolutionary Optimization, Robust Decision Making, and Reinforcement Learning}\\[0.5cm]
+    \large Submission to the Battle of the Water Futures Competition
+}
+\author{
+    Universidad de los Andes\\
+    Department of Industrial Engineering\\
+    Bogotá, Colombia\\[0.3cm]
+    \textit{Contact: }industrial@uniandes.edu.co
+}
+\date{January 2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+This paper presents a comprehensive solution framework for the Battle of the Water Futures challenge, addressing the long-term strategic planning of the Dutch national water distribution system over a 75-year horizon under conditions of deep uncertainty, representing a challenging multi-objective optimization problem of significant practical relevance for sustainable infrastructure development. The problem involves simultaneously optimizing four competing objectives—financial viability measured as cumulative debt across water utilities serving distinct provinces, greenhouse gas emissions arising from energy consumption in pumping and treatment operations, service reliability quantified as the minimum fraction of demand satisfied across all municipalities throughout the planning horizon, and affordability equity measured as maximum household water expenditure relative to income across socioeconomic groups—while managing irreducible uncertainties in population growth trajectories that may exhibit significant regional variation, climate change impacts on water availability from both surface and groundwater sources, energy price evolution influenced by market dynamics and policy changes, and stochastic construction delays affecting infrastructure deployment schedules \citep{kwakkel2016coping}. Our proposed methodology integrates Dynamic Adaptive Policy Pathways (DAPP), a framework originally developed for climate adaptation in the Netherlands that handles deep uncertainty through flexible decision pathways with predefined adaptation tipping points where strategy adjustments become necessary \citep{haasnoot2013dynamic}, with state-of-the-art multi-objective evolutionary algorithms, robust optimization techniques grounded in scenario analysis principles, and multi-objective reinforcement learning within a hierarchical three-level architecture that respects the problem's inherent multi-scale structure spanning national policy decisions, provincial infrastructure investments across twelve water utilities with heterogeneous characteristics, and municipal service outcomes affecting approximately forty demand nodes representing aggregated population centers. At the optimization core, we employ the Non-dominated Sorting Genetic Algorithm III (NSGA-III), specifically designed for many-objective problems with four or more conflicting objectives, using reference point-based selection mechanisms to maintain solution diversity across the four-dimensional objective space while driving convergence toward the Pareto-optimal front through effective selection pressure \citep{deb2014evolutionary}; this primary optimizer is complemented by MOEA/D, which decomposes the problem into scalar subproblems using Tchebycheff aggregation with uniformly distributed weight vectors, enabling efficient exploration of different trade-off regions through coordinated evolution of neighboring subproblem solutions \citep{zhang2007moea}. The solution encoding represents 75-year masterplans as mixed-integer vectors capturing policy variables including budget allocation across provinces subject to national constraints, fixed and variable price increase rates for water tariffs, and annual budgets for non-revenue water reduction programs, alongside infrastructure decisions encompassing source activation sequences for groundwater wells, surface water intakes, and desalination facilities, pipe installation options across connection points with multiple diameter choices, pump configurations specifying quantity and type selection, and solar photovoltaic capacity installations to reduce grid electricity dependence and associated emissions. Given the deeply uncertain nature of future conditions where probability distributions cannot be reliably specified—formally characterized as deep uncertainty in decision analysis literature \citep{walker2013deep}—we employ robust decision-making principles derived from RAND Corporation methodology to evaluate candidates across large scenario ensembles generated through Latin Hypercube Sampling of the uncertainty space \citep{lempert2003shaping}, computing robustness metrics including coefficient of variation measuring performance stability, 95th percentile values characterizing worst-case outcomes, and maximum regret relative to scenario-specific optima identifying strategies avoiding catastrophic degradation \citep{herman2015climate}. A key methodological innovation lies in integrating Multi-Objective Reinforcement Learning to learn adaptive policies complementing static masterplans from evolutionary optimization \citep{hayes2022practical}; while NSGA-III answers what constitutes the best static plan given current information, the reinforcement learning agent learns context-dependent rules specifying when and how to deviate from this baseline in response to evolving conditions—creating a sophisticated two-layer decision system where evolutionary optimization handles strategic infrastructure sequencing and reinforcement learning manages tactical adaptations responding to annual observations. We formulate this adaptive component as a Markov Decision Process where states capture current infrastructure configuration including operational sources and installed network components, financial position including accumulated debt and annual cash flows, observed demand patterns and deviations from projections, and external conditions including realized energy prices and climate indicators, while actions correspond to the combinatorial space of annual intervention decisions available to planners. The reward function implements preference-conditioned linear scalarization of normalized objectives, with preference vectors sampled from a Dirichlet distribution during training to systematically expose the agent to the complete spectrum of trade-off priorities that stakeholders might hold. We employ Proximal Policy Optimization (PPO), a policy gradient algorithm offering stable training through clipped objective functions and demonstrated sample efficiency \citep{schulman2017proximal}, with a neural network where preference vectors are concatenated with state features, enabling a single policy to represent optimal adaptive responses across different objective weightings without separate training runs \citep{abels2019dynamic}. The hierarchical spatial structure—where national decisions on budget allocation constrain provincial infrastructure optimization determining municipal outcomes—is exploited through Benders-like decomposition wherein provincial subproblems are solved in parallel and shadow prices from binding constraints inform iterative allocation adjustments at the national level until convergence \citep{benders1962partitioning}. To address computational tractability given that hydraulic simulation using EPANET requires substantial computation for 75-year trajectories \citep{klise2018overview}, we develop Gaussian Process surrogate models with automatic relevance determination kernels trained on initial samples and updated incrementally, implementing hybrid evaluation where solutions with low predictive uncertainty use surrogates while uncertain solutions trigger expensive simulator calls guided by Expected Hypervolume Improvement balancing exploration and exploitation \citep{jin2011surrogate, emmerich2006single}. The three-stage temporal structure—with planning phases spanning 2025-2050, 2050-2075, and 2075-2100—is explicitly modeled through stage-dependent strategies reflecting progressive uncertainty resolution: the first stage under maximum uncertainty emphasizes robustness and flexibility preservation through real options thinking, avoiding irreversible commitments; the second stage leverages 25 years of observations for Bayesian updating and masterplan re-optimization conditioned on realized trends; the third stage enables more aggressive optimization as uncertainties narrow substantially with 50 years of accumulated data. This staged approach implements adaptive management principles where plans are designed for modification as organizational learning occurs through uncertainty resolution over time. Our framework thus contributes a novel synthesis of established operations research techniques with emerging machine learning methods—treating evolutionary optimization and reinforcement learning as complementary paradigms generating both optimal static infrastructure sequences and adaptive response rules—to produce masterplans exhibiting strong expected performance across sustainability objectives and demonstrated resilience to the profound uncertainties inherent in planning critical water infrastructure serving millions of people across multiple jurisdictions over three-quarter-century planning horizons.
+\end{abstract}
+
+\noindent\textbf{Keywords:} Multi-objective optimization; Water distribution systems; Deep uncertainty; Reinforcement learning; Robust decision making; Dynamic adaptive policy pathways; NSGA-III; Infrastructure planning
+
+% ============================================
+% REFERENCES
+% ============================================
+\bibliographystyle{apalike}
+\begin{thebibliography}{99}
+
+\bibitem[Abels et al., 2019]{abels2019dynamic}
+Abels, A., Roijers, D., Lenaerts, T., Nowé, A., \& Steckelmacher, D. (2019).
+\newblock Dynamic weights in multi-objective deep reinforcement learning.
+\newblock In \textit{International Conference on Machine Learning} (pp. 11--20). PMLR.
+
+\bibitem[Benders, 1962]{benders1962partitioning}
+Benders, J. F. (1962).
+\newblock Partitioning procedures for solving mixed-variables programming problems.
+\newblock \textit{Numerische Mathematik}, 4(1), 238--252.
+
+\bibitem[Deb \& Jain, 2014]{deb2014evolutionary}
+Deb, K., \& Jain, H. (2014).
+\newblock An evolutionary many-objective optimization algorithm using reference-point-based nondominated sorting approach, part I: Solving problems with box constraints.
+\newblock \textit{IEEE Transactions on Evolutionary Computation}, 18(4), 577--601.
+
+\bibitem[Emmerich et al., 2006]{emmerich2006single}
+Emmerich, M. T., Giannakoglou, K. C., \& Naujoks, B. (2006).
+\newblock Single-and multiobjective evolutionary optimization assisted by Gaussian random field metamodels.
+\newblock \textit{IEEE Transactions on Evolutionary Computation}, 10(4), 421--439.
+
+\bibitem[Haasnoot et al., 2013]{haasnoot2013dynamic}
+Haasnoot, M., Kwakkel, J. H., Walker, W. E., \& ter Maat, J. (2013).
+\newblock Dynamic adaptive policy pathways: A method for crafting robust decisions for a deeply uncertain world.
+\newblock \textit{Global Environmental Change}, 23(2), 485--498.
+
+\bibitem[Hayes et al., 2022]{hayes2022practical}
+Hayes, C. F., Rădulescu, R., Bargiacchi, E., Källström, J., Macfarlane, M., Reymond, M., ... \& Roijers, D. M. (2022).
+\newblock A practical guide to multi-objective reinforcement learning and planning.
+\newblock \textit{Autonomous Agents and Multi-Agent Systems}, 36(1), 1--59.
+
+\bibitem[Herman et al., 2015]{herman2015climate}
+Herman, J. D., Reed, P. M., Zeff, H. B., \& Characklis, G. W. (2015).
+\newblock How should robustness be defined for water systems planning under change?
+\newblock \textit{Journal of Water Resources Planning and Management}, 141(10), 04015012.
+
+\bibitem[Jin, 2011]{jin2011surrogate}
+Jin, Y. (2011).
+\newblock Surrogate-assisted evolutionary computation: Recent advances and future challenges.
+\newblock \textit{Swarm and Evolutionary Computation}, 1(2), 61--70.
+
+\bibitem[Klise et al., 2018]{klise2018overview}
+Klise, K. A., Murray, R., \& Haxton, T. (2018).
+\newblock An overview of the Water Network Tool for Resilience (WNTR).
+\newblock In \textit{Proceedings of the 1st International WDSA/CCWI Joint Conference}.
+
+\bibitem[Kwakkel et al., 2016]{kwakkel2016coping}
+Kwakkel, J. H., Haasnoot, M., \& Walker, W. E. (2016).
+\newblock Comparing robust decision-making and dynamic adaptive policy pathways for model-based decision support under deep uncertainty.
+\newblock \textit{Environmental Modelling \& Software}, 86, 168--183.
+
+\bibitem[Lempert et al., 2003]{lempert2003shaping}
+Lempert, R. J., Popper, S. W., \& Bankes, S. C. (2003).
+\newblock \textit{Shaping the next one hundred years: New methods for quantitative, long-term policy analysis}.
+\newblock RAND Corporation.
+
+\bibitem[Schulman et al., 2017]{schulman2017proximal}
+Schulman, J., Wolski, F., Dhariwal, P., Radford, A., \& Klimov, O. (2017).
+\newblock Proximal policy optimization algorithms.
+\newblock \textit{arXiv preprint arXiv:1707.06347}.
+
+\bibitem[Walker et al., 2013]{walker2013deep}
+Walker, W. E., Lempert, R. J., \& Kwakkel, J. H. (2013).
+\newblock Deep uncertainty.
+\newblock In \textit{Encyclopedia of Operations Research and Management Science} (pp. 395--402). Springer.
+
+\bibitem[Zhang \& Li, 2007]{zhang2007moea}
+Zhang, Q., \& Li, H. (2007).
+\newblock MOEA/D: A multiobjective evolutionary algorithm based on decomposition.
+\newblock \textit{IEEE Transactions on Evolutionary Computation}, 11(6), 712--731.
+
+\end{thebibliography}
+
+\end{document}

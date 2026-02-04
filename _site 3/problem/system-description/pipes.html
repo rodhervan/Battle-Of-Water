@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en-US">
+  <head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" href="/water-futures-battle/assets/css/style.css?v=3bce4186fbebaafca4f7892185db790019bcb40b">
+    <title>Connections (Pipes) {#sec:connections}</title>
+  </head>
+  <body>
+    <!-- Page Header with Navigation -->
+    <header class="page-header" role="banner">
+      <h1 class="project-name">Battle of the Water Futures 🚰</h1>
+      <h2 class="project-tagline">Battle of the Water Futures website for general information, updates, and documentation.</h2>
+      
+      <!-- Navigation -->
+      
+      <nav class="site-nav">
+  
+    <a href="/water-futures-battle/" 
+       >
+       Home
+    </a>
+  
+    <a href="/water-futures-battle/motivation.html" 
+       >
+       Motivation
+    </a>
+  
+    <a href="/water-futures-battle/participating.html" 
+       >
+       Participate
+    </a>
+  
+    <a href="/water-futures-battle/problem/" 
+       >
+       The BWF Problem
+    </a>
+  
+    <a href="/water-futures-battle/team.html" 
+       >
+       Team
+    </a>
+  
+    <a href="/water-futures-battle/contact.html" 
+       >
+       Contact Us
+    </a>
+  
+</nav>
+      
+    </header>
+
+    <main id="content" class="main-content" role="main">
+      <div>
+        <nav class="problem-nav">
+    
+    
+      
+    
+  
+    
+  
+    
+  
+    
+      
+        <div class="subpnav">
+          
+            <a href="/water-futures-battle/problem/system-description/"
+              class="active">
+              System Description
+            </a>
+          
+            <a href="/water-futures-battle/problem/external-drivers/"
+              >
+              External Drivers
+            </a>
+          
+            <a href="/water-futures-battle/problem/system-interventions/"
+              >
+              System Interventions
+            </a>
+          
+            <a href="/water-futures-battle/problem/system-requirements/"
+              >
+              System Requirements
+            </a>
+          
+        </div>
+      
+    
+  
+    
+  
+    
+  
+</nav>
+      </div>
+
+      <h3 id="sec:connections">Connections (Pipes)</h3>
+
+<p>Within the BWF, there is a distinction between connections and pipes.
+Connections are the entities that define the possible links between the network’s nodes, while pipes are the actual physical elements installed to transport water.
+This distinction models the fact that different pipes can be installed on the same connection at different points in time.
+However, duplicate pipes are not allowed on the same connection.</p>
+
+<p>Similarly to pumps, participants can install new pipes on any unused connection, or replace existing pipes on connections that already have one.
+Selection must occur from a predefined set of pipe options.
+Pipe options are characterized by material, hydraulic properties, installation cost, and associated carbon emissions, with a detailed overview available in @tbl:pi-properties and actual values provided in the data files mapped in Appendix A.</p>
+
+<p>The Darcy friction factor of a new pipe is provided for every option.
+However, the rate at which the friction factor increases over time (decay rate) is uncertain and is bounded between minimum and maximum values.</p>
+
+<p>Associated carbon emissions (in kg CO2-eq per meter of pipe installed) are also provided.
+These emission factors may change over time due to technological advancements.</p>
+
+<p>Connections are either completely within a province (intra-province) or shared between provinces (inter-province).
+The complete lists of intra-province and inter-province connections are included in the data files mapped in Appendix A.</p>
+
+<table>
+  <thead>
+    <tr>
+      <th style="text-align: left">Property</th>
+      <th style="text-align: left">Type</th>
+      <th style="text-align: left">Scope</th>
+      <th style="text-align: left">Unit</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="text-align: left">Identifier</td>
+      <td style="text-align: left">Static</td>
+      <td style="text-align: left">Connection</td>
+      <td style="text-align: left"> </td>
+    </tr>
+    <tr>
+      <td style="text-align: left">Node A</td>
+      <td style="text-align: left">Static</td>
+      <td style="text-align: left">Connection</td>
+      <td style="text-align: left"> </td>
+    </tr>
+    <tr>
+      <td style="text-align: left">Node B</td>
+      <td style="text-align: left">Static</td>
+      <td style="text-align: left">Connection</td>
+      <td style="text-align: left"> </td>
+    </tr>
+    <tr>
+      <td style="text-align: left">Type</td>
+      <td style="text-align: left">Static</td>
+      <td style="text-align: left">Connection</td>
+      <td style="text-align: left"> </td>
+    </tr>
+    <tr>
+      <td style="text-align: left">Distance</td>
+      <td style="text-align: left">Static</td>
+      <td style="text-align: left">Connection</td>
+      <td style="text-align: left">m</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">Pipe option</td>
+      <td style="text-align: left">Decision</td>
+      <td style="text-align: left">Connection</td>
+      <td style="text-align: left"> </td>
+    </tr>
+    <tr>
+      <td style="text-align: left">Pipe installation date</td>
+      <td style="text-align: left">Decision</td>
+      <td style="text-align: left">Connection</td>
+      <td style="text-align: left"> </td>
+    </tr>
+    <tr>
+      <td style="text-align: left">(Minor loss coefficient)</td>
+      <td style="text-align: left">set to 0</td>
+      <td style="text-align: left"> </td>
+      <td style="text-align: left"> </td>
+    </tr>
+  </tbody>
+</table>
+
+<p>: Connections’ properties review. {#tbl:cn-properties}</p>
+
+<table>
+  <thead>
+    <tr>
+      <th style="text-align: left">Property</th>
+      <th style="text-align: left">Type</th>
+      <th style="text-align: left">Scope</th>
+      <th style="text-align: left">Unit</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="text-align: left">Identifier</td>
+      <td style="text-align: left">Static</td>
+      <td style="text-align: left">Pipe option</td>
+      <td style="text-align: left"> </td>
+    </tr>
+    <tr>
+      <td style="text-align: left">Diameter</td>
+      <td style="text-align: left">Static</td>
+      <td style="text-align: left">Pipe option</td>
+      <td style="text-align: left"> </td>
+    </tr>
+    <tr>
+      <td style="text-align: left">Material</td>
+      <td style="text-align: left">Static</td>
+      <td style="text-align: left">Pipe option</td>
+      <td style="text-align: left"> </td>
+    </tr>
+    <tr>
+      <td style="text-align: left">Darcy friction factor - new pipe</td>
+      <td style="text-align: left">Static</td>
+      <td style="text-align: left">Pipe option</td>
+      <td style="text-align: left"> </td>
+    </tr>
+    <tr>
+      <td style="text-align: left">Darcy friction factor - decay rate</td>
+      <td style="text-align: left">Static [Uncertain]</td>
+      <td style="text-align: left">Pipe option</td>
+      <td style="text-align: left">$years^-1$</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">Darcy friction factor - existing pipe</td>
+      <td style="text-align: left">Dynamic endogenous</td>
+      <td style="text-align: left">Pipe option</td>
+      <td style="text-align: left"> </td>
+    </tr>
+    <tr>
+      <td style="text-align: left">Lifetime</td>
+      <td style="text-align: left">Static [Uncertain]</td>
+      <td style="text-align: left">Pipe option</td>
+      <td style="text-align: left">$years$</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">Cost (new pipe)</td>
+      <td style="text-align: left">Dynamic endogenous</td>
+      <td style="text-align: left">Pipe option</td>
+      <td style="text-align: left">$\text{€}/m$</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">Equivalent emissions (new pipe)</td>
+      <td style="text-align: left">Dynamic exogenous</td>
+      <td style="text-align: left">Pipe option</td>
+      <td style="text-align: left">$\text{tCO2eq}/m$</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>: Pipes’ properties review. {#tbl:pi-properties}</p>
+
+
+
+      <footer class="site-footer">
+        <div>
+          <nav class="problem-nav"><a href="/water-futures-battle/problem/system-description/pumping-stations.html" class="nav-arrow prev-page">
+    &#9664; </a><div class="subsubpnav"><a href="/water-futures-battle/problem/system-description/water-utilities.html"
+               >
+              Water Utilities
+            </a><a href="/water-futures-battle/problem/system-description/municipalities.html"
+               >
+              Municipalities
+            </a><a href="/water-futures-battle/problem/system-description/sources.html"
+               >
+              Sources
+            </a><a href="/water-futures-battle/problem/system-description/pumping-stations.html"
+               >
+              Pumping Stations
+            </a><a href="/water-futures-battle/problem/system-description/pipes.html"
+               class="active">
+              Pipes
+            </a></div><a href="/water-futures-battle/problem/external-drivers/" class="nav-arrow next-page">
+    &#9654; </a></nav>
+        </div>
+        <div class="erc-ack">
+          <img src="/water-futures-battle/assets/img/erc-logo.png" alt="ERC Logo" class="erc-logo">
+          <span>
+            Water-Futures has received funding from the European Research Council (ERC) under a Synergy Grant (Grant Agreement No. 951424).
+          </span>
+        </div>
+      </footer>
+      <span class="site-footer-credits">© 2025 Battle of the Water Futures 🚰</span>
+      
+    </main>
+  </body>
+</html>

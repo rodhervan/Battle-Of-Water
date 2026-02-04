@@ -1,0 +1,787 @@
+\documentclass[11pt,a4paper]{article}
+
+% ============================================
+% PAQUETES
+% ============================================
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-noshorthands]{babel}  % es-noshorthands evita conflictos con TikZ
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{mathtools}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{hyperref}
+\usepackage{cleveref}
+\usepackage{tikz}
+\usetikzlibrary{shapes,arrows,positioning,calc,babel}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{xcolor}
+\usepackage{tcolorbox}
+\usepackage{enumitem}
+\usepackage{geometry}
+\geometry{margin=2.5cm}
+
+% ============================================
+% DEFINICIONES Y COMANDOS
+% ============================================
+\newtheorem{definition}{Definición}
+\newtheorem{theorem}{Teorema}
+\newtheorem{proposition}{Proposición}
+\newtheorem{remark}{Observación}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Var}{\text{Var}}
+\newcommand{\argmin}{\text{argmin}}
+\newcommand{\argmax}{\text{argmax}}
+
+\definecolor{uniandes}{RGB}{0,83,156}
+\definecolor{highlight}{RGB}{255,215,0}
+
+% ============================================
+% INFORMACIÓN DEL DOCUMENTO
+% ============================================
+\title{
+    \textbf{Metodologías de Optimización para la Planeación de\\
+    Sistemas de Distribución de Agua bajo Incertidumbre Profunda}\\[0.5cm]
+    \large Aplicación al Problema ``Battle of the Water Futures'' (BWF)
+}
+\author{
+    Documento Técnico de Referencia\\[0.3cm]
+    Universidad de los Andes\\
+    Departamento de Ingeniería Industrial
+}
+\date{Enero 2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Este documento presenta un marco metodológico integral para abordar el problema de planeación estratégica de sistemas de distribución de agua bajo incertidumbre profunda, en el contexto de la competencia ``Battle of the Water Futures'' (BWF). Se analizan metodologías de optimización multi-objetivo, técnicas de manejo de incertidumbre, enfoques de planificación adaptativa y métodos de descomposición para problemas de gran escala. Se propone una arquitectura de solución híbrida que combina algoritmos evolutivos multi-objetivo con técnicas de aprendizaje por refuerzo y simulación-optimización, diseñada específicamente para las características únicas del problema BWF.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+% ============================================
+% SECCIÓN 1: INTRODUCCIÓN
+% ============================================
+\section{Introducción y Caracterización del Problema}
+
+\subsection{Descripción del Problema BWF}
+
+El problema ``Battle of the Water Futures'' (BWF) representa un desafío de optimización de frontera que combina múltiples dimensiones de complejidad:
+
+\begin{tcolorbox}[colback=blue!5,colframe=uniandes,title=Características del Problema BWF]
+\begin{itemize}[noitemsep]
+    \item \textbf{Multi-objetivo}: Cuatro objetivos en conflicto (finanzas, emisiones, confiabilidad, equidad)
+    \item \textbf{Multi-etapa}: Horizonte de 75 años dividido en 3 etapas de 25 años
+    \item \textbf{Multi-escala}: Decisiones a nivel nacional, provincial y municipal
+    \item \textbf{Incertidumbre profunda}: Parámetros clave sin distribuciones probabilísticas conocidas
+    \item \textbf{Gran escala}: 12 provincias, cientos de municipios, múltiples fuentes y tuberías
+    \item \textbf{Restricciones hidráulicas}: Factibilidad verificada mediante simulación EPANET
+\end{itemize}
+\end{tcolorbox}
+
+\subsection{Formulación Matemática General}
+
+El problema BWF puede formularse como un problema de optimización estocástica multi-objetivo multi-etapa:
+
+\begin{equation}
+\min_{\mathbf{x} \in \mathcal{X}} \mathbf{F}(\mathbf{x}, \boldsymbol{\xi}) = \begin{pmatrix}
+F_1(\mathbf{x}, \boldsymbol{\xi}) \\
+F_2(\mathbf{x}, \boldsymbol{\xi}) \\
+F_3(\mathbf{x}, \boldsymbol{\xi}) \\
+F_4(\mathbf{x}, \boldsymbol{\xi})
+\end{pmatrix}
+\label{eq:multi-obj}
+\end{equation}
+
+donde:
+\begin{align}
+F_1(\mathbf{x}, \boldsymbol{\xi}) &= \sum_{w \in \mathcal{W}} \text{Deuda}_w(T) && \text{(Viabilidad financiera)} \\
+F_2(\mathbf{x}, \boldsymbol{\xi}) &= \sum_{y=1}^{T} \sum_{w \in \mathcal{W}} \text{GHG}_w(y) && \text{(Emisiones totales)} \\
+F_3(\mathbf{x}, \boldsymbol{\xi}) &= -\min_{m,y} \text{Rel}_m(y) && \text{(Min. confiabilidad)} \\
+F_4(\mathbf{x}, \boldsymbol{\xi}) &= \max_{w,y} AF_w(y) && \text{(Max. inequidad)}
+\end{align}
+
+sujeto a:
+\begin{align}
+g_{\text{hidráulica}}(\mathbf{x}, y) &\leq 0 && \forall y \in \{1,\ldots,T\} \\
+h_{\text{presupuesto}}(\mathbf{x}, y) &\leq B(y) && \forall y \in \{1,\ldots,T\} \\
+\mathbf{x} &\in \mathcal{X} && \text{(Espacio factible de decisiones)}
+\end{align}
+
+donde $\boldsymbol{\xi}$ representa el vector de incertidumbres (población, clima, precios de energía, etc.).
+
+% ============================================
+% SECCIÓN 2: OPTIMIZACIÓN MULTI-OBJETIVO
+% ============================================
+\section{Metodologías de Optimización Multi-Objetivo}
+
+\subsection{Fundamentos Teóricos}
+
+\begin{definition}[Dominancia de Pareto]
+Un vector de decisión $\mathbf{x}^* \in \mathcal{X}$ \textbf{domina} a $\mathbf{x} \in \mathcal{X}$ (denotado $\mathbf{x}^* \prec \mathbf{x}$) si y solo si:
+\begin{equation}
+\forall i \in \{1,\ldots,k\}: f_i(\mathbf{x}^*) \leq f_i(\mathbf{x}) \quad \land \quad \exists j: f_j(\mathbf{x}^*) < f_j(\mathbf{x})
+\end{equation}
+\end{definition}
+
+\begin{definition}[Frente de Pareto]
+El conjunto $\mathcal{P}^* = \{\mathbf{x} \in \mathcal{X} : \nexists \mathbf{x}' \in \mathcal{X} \text{ tal que } \mathbf{x}' \prec \mathbf{x}\}$ se denomina \textbf{conjunto Pareto-óptimo}, y su imagen $\mathcal{F}^* = \{\mathbf{F}(\mathbf{x}) : \mathbf{x} \in \mathcal{P}^*\}$ es el \textbf{frente de Pareto}.
+\end{definition}
+
+\subsection{NSGA-III: Non-dominated Sorting Genetic Algorithm III}
+
+Para problemas con más de 3 objetivos (como BWF con 4), NSGA-III es el algoritmo de referencia.
+
+\begin{algorithm}[H]
+\caption{NSGA-III para el Problema BWF}
+\begin{algorithmic}[1]
+\State \textbf{Entrada:} Tamaño de población $N$, número de generaciones $G_{\max}$, puntos de referencia $\mathcal{H}$
+\State \textbf{Inicialización:} Generar población inicial $P_0$ de tamaño $N$
+\For{$g = 1$ to $G_{\max}$}
+    \State Generar descendencia $Q_g$ mediante selección, cruce y mutación
+    \State $R_g \leftarrow P_{g-1} \cup Q_g$ \Comment{Combinar padre y descendencia}
+    \State $(F_1, F_2, \ldots, F_l) \leftarrow$ \textsc{Non-Dominated-Sort}$(R_g)$
+    \State $P_g \leftarrow \emptyset$, $i \leftarrow 1$
+    \While{$|P_g| + |F_i| \leq N$}
+        \State $P_g \leftarrow P_g \cup F_i$
+        \State $i \leftarrow i + 1$
+    \EndWhile
+    \If{$|P_g| < N$}
+        \State \textsc{Normalize-Objectives}$(F_1 \cup \ldots \cup F_i)$
+        \State \textsc{Associate-Reference-Points}$(F_i, \mathcal{H})$
+        \State $P_g \leftarrow P_g \cup$ \textsc{Niching}$(F_i, N - |P_g|, \mathcal{H})$
+    \EndIf
+\EndFor
+\State \textbf{Retornar:} Frente no dominado de $P_{G_{\max}}$
+\end{algorithmic}
+\end{algorithm}
+
+\subsubsection{Generación de Puntos de Referencia}
+
+Para 4 objetivos, se generan puntos de referencia usando el método de Das and Dennis:
+\begin{equation}
+H = \binom{k + p - 1}{p}
+\end{equation}
+donde $k=4$ es el número de objetivos y $p$ es el número de divisiones por objetivo.
+
+\subsection{MOEA/D: Multi-Objective Evolutionary Algorithm based on Decomposition}
+
+MOEA/D descompone el problema multi-objetivo en subproblemas escalares usando vectores de peso.
+
+\begin{definition}[Enfoque de Tchebycheff]
+Dado un vector de pesos $\boldsymbol{\lambda} = (\lambda_1, \ldots, \lambda_k)$ y un punto de referencia $\mathbf{z}^* = (z_1^*, \ldots, z_k^*)$:
+\begin{equation}
+\min_{\mathbf{x} \in \mathcal{X}} g^{te}(\mathbf{x} | \boldsymbol{\lambda}, \mathbf{z}^*) = \max_{1 \leq i \leq k} \left\{ \lambda_i |f_i(\mathbf{x}) - z_i^*| \right\}
+\end{equation}
+\end{definition}
+
+\begin{tcolorbox}[colback=green!5,colframe=green!50!black,title=Ventajas de MOEA/D para BWF]
+\begin{itemize}[noitemsep]
+    \item Escalabilidad a muchos objetivos mediante descomposición
+    \item Distribución uniforme de soluciones en el frente de Pareto
+    \item Posibilidad de incorporar conocimiento del dominio en los vectores de peso
+    \item Paralelización natural de subproblemas
+\end{itemize}
+\end{tcolorbox}
+
+\subsection{$\epsilon$-Constraint Method}
+
+Para generar el frente de Pareto de manera exacta o como método de refinamiento local:
+
+\begin{equation}
+\begin{aligned}
+\min_{\mathbf{x}} \quad & f_1(\mathbf{x}) \\
+\text{s.a.} \quad & f_j(\mathbf{x}) \leq \epsilon_j, \quad j = 2, \ldots, k \\
+& \mathbf{x} \in \mathcal{X}
+\end{aligned}
+\end{equation}
+
+Variando sistemáticamente $\boldsymbol{\epsilon} = (\epsilon_2, \ldots, \epsilon_k)$ se puede construir una aproximación del frente.
+
+% ============================================
+% SECCIÓN 3: OPTIMIZACIÓN BAJO INCERTIDUMBRE
+% ============================================
+\section{Manejo de Incertidumbre Profunda}
+
+\subsection{Clasificación de Incertidumbres}
+
+\begin{table}[h]
+\centering
+\caption{Clasificación de incertidumbres en el problema BWF}
+\begin{tabular}{lll}
+\toprule
+\textbf{Tipo} & \textbf{Ejemplos en BWF} & \textbf{Enfoque Recomendado} \\
+\midrule
+Aleatoria (Nivel 1) & Variación anual de demanda & Optimización estocástica \\
+Epistémica (Nivel 2) & Proyecciones de población & Robust optimization \\
+Profunda (Nivel 3) & Eventos climáticos extremos & Exploratory modeling \\
+& Cambios regulatorios & Adaptive planning \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Robust Optimization (Optimización Robusta)}
+
+\begin{definition}[Formulación Min-Max]
+\begin{equation}
+\min_{\mathbf{x} \in \mathcal{X}} \max_{\boldsymbol{\xi} \in \mathcal{U}} f(\mathbf{x}, \boldsymbol{\xi})
+\end{equation}
+donde $\mathcal{U}$ es el conjunto de incertidumbre.
+\end{definition}
+
+\subsubsection{Conjuntos de Incertidumbre para BWF}
+
+\textbf{Box Uncertainty (Caja):}
+\begin{equation}
+\mathcal{U}_{\text{box}} = \left\{ \boldsymbol{\xi} : \underline{\xi}_i \leq \xi_i \leq \overline{\xi}_i, \; \forall i \right\}
+\end{equation}
+
+\textbf{Ellipsoidal Uncertainty (Elipsoidal):}
+\begin{equation}
+\mathcal{U}_{\text{ellip}} = \left\{ \boldsymbol{\xi} : (\boldsymbol{\xi} - \bar{\boldsymbol{\xi}})^\top \Sigma^{-1} (\boldsymbol{\xi} - \bar{\boldsymbol{\xi}}) \leq \Omega^2 \right\}
+\end{equation}
+
+\textbf{Budget Uncertainty (Presupuesto de incertidumbre - Bertsimas \& Sim):}
+\begin{equation}
+\mathcal{U}_{\text{budget}} = \left\{ \boldsymbol{\xi} : \xi_i = \bar{\xi}_i + \hat{\xi}_i z_i, \; |z_i| \leq 1, \; \sum_i |z_i| \leq \Gamma \right\}
+\end{equation}
+
+donde $\Gamma$ controla el nivel de conservadurismo.
+
+\subsection{Stochastic Programming (Programación Estocástica)}
+
+\subsubsection{Two-Stage Stochastic Programming}
+
+Para BWF, se puede formular cada etapa de 25 años como:
+
+\begin{equation}
+\min_{\mathbf{x}} c^\top \mathbf{x} + \E_{\boldsymbol{\xi}}[Q(\mathbf{x}, \boldsymbol{\xi})]
+\end{equation}
+
+donde $Q(\mathbf{x}, \boldsymbol{\xi})$ es el valor óptimo del problema de segunda etapa:
+\begin{equation}
+Q(\mathbf{x}, \boldsymbol{\xi}) = \min_{\mathbf{y}} \left\{ d(\boldsymbol{\xi})^\top \mathbf{y} : W\mathbf{y} \geq h(\boldsymbol{\xi}) - T(\boldsymbol{\xi})\mathbf{x}, \; \mathbf{y} \geq 0 \right\}
+\end{equation}
+
+\subsubsection{Multi-Stage Stochastic Programming}
+
+Para las 3 etapas del BWF:
+\begin{equation}
+\min \E\left[ \sum_{t=1}^{3} c_t^\top \mathbf{x}_t(\boldsymbol{\xi}^t) \right]
+\end{equation}
+
+sujeto a restricciones de no-anticipatividad:
+\begin{equation}
+\mathbf{x}_t(\boldsymbol{\xi}^t) = \mathbf{x}_t(\boldsymbol{\xi}'^t) \quad \text{si } \boldsymbol{\xi}^{t-1} = \boldsymbol{\xi}'^{t-1}
+\end{equation}
+
+\subsection{Scenario Discovery y Exploratory Modeling}
+
+\begin{definition}[PRIM - Patient Rule Induction Method]
+Algoritmo de \textit{bump hunting} para identificar regiones del espacio de escenarios donde las estrategias fallan:
+\begin{equation}
+\text{Encontrar } B^* = \argmax_{B \subseteq \mathcal{U}} \left\{ \frac{|\{\boldsymbol{\xi} \in B : \text{fracaso}\}|}{|B|} \cdot \text{coverage}(B) \right\}
+\end{equation}
+\end{definition}
+
+\begin{algorithm}[H]
+\caption{Exploratory Modeling Analysis para BWF}
+\begin{algorithmic}[1]
+\State \textbf{Entrada:} Estrategia candidata $\pi$, espacio de incertidumbre $\mathcal{U}$
+\State Generar ensemble de escenarios $\{\boldsymbol{\xi}_1, \ldots, \boldsymbol{\xi}_N\}$ mediante LHS
+\For{cada escenario $\boldsymbol{\xi}_s$}
+    \State Simular sistema bajo $\pi$ y $\boldsymbol{\xi}_s$
+    \State Calcular métricas de desempeño $\mathbf{F}(\pi, \boldsymbol{\xi}_s)$
+    \State Clasificar como éxito/fracaso según umbrales
+\EndFor
+\State Aplicar PRIM para identificar \textit{vulnerable scenarios}
+\State \textbf{Retornar:} Caracterización de condiciones de fracaso
+\end{algorithmic}
+\end{algorithm}
+
+% ============================================
+% SECCIÓN 4: PLANIFICACIÓN ADAPTATIVA
+% ============================================
+\section{Métodos de Planificación Adaptativa}
+
+\subsection{Dynamic Adaptive Policy Pathways (DAPP)}
+
+El enfoque DAPP es particularmente relevante para BWF dada su estructura multi-etapa.
+
+\begin{definition}[Adaptation Tipping Point]
+Un \textbf{punto de inflexión de adaptación} (ATP) ocurre cuando una acción deja de cumplir con los objetivos especificados bajo las condiciones del escenario en evolución.
+\end{definition}
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[
+    node distance=1.5cm,
+    action/.style={rectangle, draw, fill=blue!20, minimum width=2cm, minimum height=0.8cm},
+    decision/.style={diamond, draw, fill=yellow!20, minimum width=1cm, aspect=2},
+    arrow/.style={->, thick}
+]
+% Nodos
+\node[action] (A1) {Acción A};
+\node[action, right=2cm of A1] (A2) {Acción B};
+\node[action, below=1cm of A1] (A3) {Acción C};
+\node[decision, right=1cm of A1] (D1) {ATP};
+
+% Flechas
+\draw[arrow] (A1) -- (D1);
+\draw[arrow] (D1) -- node[above] {Cambio} (A2);
+\draw[arrow] (D1) -- node[right] {Mantener} (A3);
+
+% Etiquetas de tiempo
+\node[below=0.5cm of A1] {\footnotesize Etapa 1};
+\node[below=0.5cm of A2] {\footnotesize Etapa 2};
+\end{tikzpicture}
+\caption{Esquema conceptual de DAPP para BWF}
+\end{figure}
+
+\subsubsection{Implementación para BWF}
+
+\begin{enumerate}
+    \item \textbf{Definir acciones base}: Intervenciones disponibles (fuentes, tuberías, bombas, solar)
+    \item \textbf{Identificar ATPs}: Condiciones bajo las cuales las acciones fallan
+    \item \textbf{Diseñar transferencias}: Rutas de adaptación entre acciones
+    \item \textbf{Evaluar pathways}: Simular múltiples caminos adaptativos
+\end{enumerate}
+
+\subsection{Real Options Analysis (ROA)}
+
+\begin{definition}[Valor de la Opción de Esperar]
+\begin{equation}
+V_{\text{option}} = \E\left[ \max\left( V_{\text{invest}}(t^*) - I, 0 \right) e^{-rt^*} \right] - V_{\text{invest}}(0) + I
+\end{equation}
+donde $t^*$ es el tiempo óptimo de inversión, $I$ es el costo de inversión, y $r$ es la tasa de descuento.
+\end{definition}
+
+Para BWF, las opciones reales relevantes incluyen:
+\begin{itemize}
+    \item \textbf{Opción de diferir}: Posponer construcción de planta desalinizadora
+    \item \textbf{Opción de expandir}: Construir infraestructura modular
+    \item \textbf{Opción de abandonar}: Cerrar fuentes no rentables
+    \item \textbf{Opción de cambiar}: Reconvertir tecnología de bombeo
+\end{itemize}
+
+\subsection{Regret-Based Decision Making}
+
+\begin{definition}[Minimax Regret]
+\begin{equation}
+\min_{\mathbf{x} \in \mathcal{X}} \max_{\boldsymbol{\xi} \in \mathcal{U}} R(\mathbf{x}, \boldsymbol{\xi})
+\end{equation}
+donde el regret se define como:
+\begin{equation}
+R(\mathbf{x}, \boldsymbol{\xi}) = f(\mathbf{x}, \boldsymbol{\xi}) - \min_{\mathbf{x}' \in \mathcal{X}} f(\mathbf{x}', \boldsymbol{\xi})
+\end{equation}
+\end{definition}
+
+\begin{tcolorbox}[colback=orange!5,colframe=orange!50!black,title=Ventaja del Minimax Regret para BWF]
+A diferencia del enfoque min-max tradicional que puede ser muy conservador, el minimax regret penaliza las decisiones que se desvían significativamente del óptimo en cualquier escenario, fomentando soluciones que son \textit{``suficientemente buenas''} en todos los escenarios.
+\end{tcolorbox}
+
+% ============================================
+% SECCIÓN 5: MÉTODOS DE DESCOMPOSICIÓN
+% ============================================
+\section{Técnicas de Descomposición para Gran Escala}
+
+\subsection{Descomposición Espacial por Provincia}
+
+Dado que BWF tiene 12 provincias, se puede aplicar descomposición de Dantzig-Wolfe:
+
+\begin{equation}
+\begin{aligned}
+\min \quad & \sum_{w=1}^{12} c_w^\top \mathbf{x}_w \\
+\text{s.a.} \quad & \sum_{w=1}^{12} A_w \mathbf{x}_w = b \quad \text{(Restricciones acoplantes: conexiones inter-provinciales)} \\
+& D_w \mathbf{x}_w \leq d_w \quad \forall w \quad \text{(Restricciones locales)}
+\end{aligned}
+\end{equation}
+
+\subsection{Descomposición Temporal (Benders)}
+
+Para el horizonte de 75 años:
+
+\textbf{Problema Maestro:}
+\begin{equation}
+\min_{\mathbf{x}_1} c_1^\top \mathbf{x}_1 + \theta
+\end{equation}
+
+\textbf{Subproblema (para etapa $t$):}
+\begin{equation}
+\min_{\mathbf{x}_t} c_t^\top \mathbf{x}_t \quad \text{s.a.} \quad A_t \mathbf{x}_t \geq b_t - B_t \mathbf{x}_{t-1}
+\end{equation}
+
+Los cortes de optimalidad y factibilidad se agregan iterativamente al problema maestro.
+
+\subsection{Surrogate-Assisted Optimization}
+
+Para manejar las costosas simulaciones EPANET:
+
+\begin{algorithm}[H]
+\caption{Bayesian Optimization con Surrogate para BWF}
+\begin{algorithmic}[1]
+\State \textbf{Inicializar:} Diseño experimental $\mathcal{D}_0 = \{(\mathbf{x}_i, f(\mathbf{x}_i))\}_{i=1}^{n_0}$
+\For{$t = 1, \ldots, T$}
+    \State Entrenar modelo surrogate (Gaussian Process): $\hat{f}(\mathbf{x}) \sim \mathcal{GP}(\mu, k)$
+    \State Calcular función de adquisición $\alpha(\mathbf{x})$ (e.g., Expected Improvement)
+    \State $\mathbf{x}_{t+1} \leftarrow \argmax_{\mathbf{x}} \alpha(\mathbf{x})$
+    \State Evaluar $f(\mathbf{x}_{t+1})$ mediante simulación EPANET completa
+    \State Actualizar $\mathcal{D}_t \leftarrow \mathcal{D}_{t-1} \cup \{(\mathbf{x}_{t+1}, f(\mathbf{x}_{t+1}))\}$
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+\begin{definition}[Expected Improvement]
+\begin{equation}
+EI(\mathbf{x}) = \E\left[ \max(f^* - \hat{f}(\mathbf{x}), 0) \right] = (f^* - \mu(\mathbf{x})) \Phi(z) + \sigma(\mathbf{x}) \phi(z)
+\end{equation}
+donde $z = \frac{f^* - \mu(\mathbf{x})}{\sigma(\mathbf{x})}$, y $\Phi$, $\phi$ son la CDF y PDF de la normal estándar.
+\end{definition}
+
+% ============================================
+% SECCIÓN 6: REINFORCEMENT LEARNING
+% ============================================
+\section{Aprendizaje por Refuerzo para Políticas Adaptativas}
+
+\subsection{Formulación como MDP}
+
+El problema BWF se puede formular como un Proceso de Decisión de Markov (MDP):
+
+\begin{itemize}
+    \item \textbf{Estados} $\mathcal{S}$: Configuración actual del sistema (infraestructura, finanzas, demanda)
+    \item \textbf{Acciones} $\mathcal{A}$: Intervenciones y políticas anuales
+    \item \textbf{Transiciones} $P(s'|s,a)$: Dinámica del sistema + incertidumbres
+    \item \textbf{Recompensa} $R(s,a,s')$: Función multi-objetivo compuesta
+\end{itemize}
+
+\begin{equation}
+V^*(s) = \max_{a \in \mathcal{A}} \left\{ R(s,a) + \gamma \sum_{s'} P(s'|s,a) V^*(s') \right\}
+\end{equation}
+
+\subsection{Deep Reinforcement Learning}
+
+\subsubsection{Proximal Policy Optimization (PPO)}
+
+PPO es particularmente adecuado para BWF por su estabilidad:
+
+\begin{equation}
+L^{CLIP}(\theta) = \hat{\E}_t \left[ \min\left( r_t(\theta) \hat{A}_t, \; \text{clip}(r_t(\theta), 1-\epsilon, 1+\epsilon) \hat{A}_t \right) \right]
+\end{equation}
+
+donde $r_t(\theta) = \frac{\pi_\theta(a_t|s_t)}{\pi_{\theta_{old}}(a_t|s_t)}$ y $\hat{A}_t$ es el estimador de ventaja.
+
+\subsubsection{Multi-Objective RL}
+
+Para manejar los 4 objetivos de BWF:
+
+\begin{equation}
+\mathbf{V}^{\pi}(s) = \E_{\pi} \left[ \sum_{t=0}^{\infty} \gamma^t \mathbf{R}(s_t, a_t, s_{t+1}) \mid s_0 = s \right] \in \R^4
+\end{equation}
+
+\textbf{Enfoques:}
+\begin{enumerate}
+    \item \textbf{Escalarización lineal}: $R = \boldsymbol{\lambda}^\top \mathbf{R}$ (simple pero limitado)
+    \item \textbf{Pareto Q-learning}: Mantener conjunto de políticas Pareto-óptimas
+    \item \textbf{Conditioned Networks}: $\pi_\theta(a|s, \boldsymbol{\lambda})$ condicionar en preferencias
+\end{enumerate}
+
+\begin{algorithm}[H]
+\caption{Multi-Objective PPO para BWF}
+\begin{algorithmic}[1]
+\State \textbf{Inicializar:} Policy $\pi_\theta$, value functions $V^1_\phi, \ldots, V^4_\phi$
+\For{cada iteración}
+    \State Muestrear preferencias $\boldsymbol{\lambda} \sim \text{Dirichlet}(\boldsymbol{\alpha})$
+    \State Recolectar trayectorias $\tau$ usando $\pi_\theta(\cdot | s, \boldsymbol{\lambda})$
+    \State Calcular recompensa escalarizada: $R_t = \boldsymbol{\lambda}^\top \mathbf{R}_t$
+    \State Estimar ventajas $\hat{A}_t$ usando GAE
+    \State Actualizar $\theta$ maximizando $L^{CLIP}$
+    \State Actualizar $\phi$ minimizando error cuadrático de valores
+\EndFor
+\State \textbf{Retornar:} Conjunto de políticas para diferentes $\boldsymbol{\lambda}$
+\end{algorithmic}
+\end{algorithm}
+
+% ============================================
+% SECCIÓN 7: ARQUITECTURA DE SOLUCIÓN PROPUESTA
+% ============================================
+\section{Arquitectura de Solución Integrada}
+
+\subsection{Framework Híbrido Propuesto}
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[
+    scale=0.9,
+    block/.style={rectangle, draw, fill=blue!20, text width=3cm, align=center, minimum height=1cm},
+    decision/.style={diamond, draw, fill=yellow!20, text width=2cm, align=center, aspect=2},
+    arrow/.style={->, thick},
+    every node/.style={font=\small}
+]
+
+% Nivel Superior - Planificación Estratégica
+\node[block, fill=red!20] (strategic) at (0,4) {Planificación Estratégica (DAPP)};
+
+% Nivel Medio - Optimización
+\node[block] (moea) at (-4,2) {NSGA-III / MOEA/D};
+\node[block] (robust) at (0,2) {Robust Optimization};
+\node[block] (rl) at (4,2) {Deep RL (PPO)};
+
+% Nivel Inferior - Simulación
+\node[block, fill=green!20] (sim) at (0,0) {Simulador BWF (EPANET)};
+\node[block, fill=green!20] (surrogate) at (-4,0) {Modelo Surrogate (GP)};
+\node[block, fill=green!20] (scenario) at (4,0) {Generador de Escenarios};
+
+% Flechas
+\draw[arrow] (strategic) -- (moea);
+\draw[arrow] (strategic) -- (robust);
+\draw[arrow] (strategic) -- (rl);
+\draw[arrow] (moea) -- (sim);
+\draw[arrow] (robust) -- (sim);
+\draw[arrow] (rl) -- (sim);
+\draw[arrow] (sim) -- (surrogate);
+\draw[arrow] (scenario) -- (sim);
+\draw[arrow, dashed] (surrogate) -- (moea);
+\draw[arrow, dashed] (surrogate) -- (robust);
+
+% Etiquetas
+\node[above=0.2cm of strategic] {\textbf{Nivel Estratégico}};
+\node[left=0.5cm of moea] {\textbf{Nivel de Optimización}};
+\node[below=0.2cm of sim] {\textbf{Nivel de Simulación}};
+
+\end{tikzpicture}
+\caption{Arquitectura de tres niveles para la solución del BWF}
+\end{figure}
+
+\subsection{Algoritmo Maestro Propuesto}
+
+\begin{algorithm}[H]
+\caption{Framework Integrado para BWF}
+\begin{algorithmic}[1]
+\State \textbf{Fase 1: Análisis Exploratorio}
+\State \hspace{0.5cm} Generar ensemble de escenarios mediante Latin Hypercube Sampling
+\State \hspace{0.5cm} Identificar drivers críticos mediante análisis de sensibilidad
+\State \hspace{0.5cm} Aplicar PRIM para caracterizar escenarios de fracaso
+\Statex
+\State \textbf{Fase 2: Diseño de Pathways Adaptativos}
+\State \hspace{0.5cm} Definir acciones/intervenciones candidatas
+\State \hspace{0.5cm} Identificar Adaptation Tipping Points (ATPs)
+\State \hspace{0.5cm} Construir mapa de pathways adaptativos
+\Statex
+\State \textbf{Fase 3: Optimización Multi-Objetivo}
+\For{cada pathway candidato}
+    \State Aplicar NSGA-III con simulación EPANET
+    \State Usar modelo surrogate para acelerar evaluaciones
+    \State Aplicar robust optimization para incertidumbres críticas
+\EndFor
+\State Combinar frentes de Pareto de todos los pathways
+\Statex
+\State \textbf{Fase 4: Refinamiento con RL}
+\State \hspace{0.5cm} Entrenar política adaptativa con PPO multi-objetivo
+\State \hspace{0.5cm} Validar política en escenarios out-of-sample
+\Statex
+\State \textbf{Fase 5: Selección Final}
+\State \hspace{0.5cm} Aplicar análisis de trade-offs en el frente de Pareto
+\State \hspace{0.5cm} Seleccionar solución(es) basada en criterios de robustez
+\State \textbf{Retornar:} Masterplan adaptativo para las 3 etapas
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Representación de Soluciones}
+
+\begin{definition}[Codificación del Masterplan]
+Una solución $\mathbf{x}$ se representa como:
+\begin{equation}
+\mathbf{x} = \left( \mathbf{x}^{\text{pol}}, \mathbf{x}^{\text{src}}, \mathbf{x}^{\text{pipe}}, \mathbf{x}^{\text{pump}}, \mathbf{x}^{\text{solar}} \right)
+\end{equation}
+donde cada componente especifica las decisiones por año y entidad.
+\end{definition}
+
+\textbf{Estructura detallada:}
+\begin{itemize}
+    \item $\mathbf{x}^{\text{pol}}$: Vector de políticas (asignación presupuesto, precios, NRW)
+    \item $\mathbf{x}^{\text{src}} \in \{0,1\}^{|\mathcal{S}| \times T}$: Apertura/cierre de fuentes
+    \item $\mathbf{x}^{\text{pipe}} \in \N^{|\mathcal{C}| \times T}$: Selección de opción de tubería por conexión
+    \item $\mathbf{x}^{\text{pump}} \in \N^{|\mathcal{S}| \times T}$: Número y tipo de bombas por fuente
+    \item $\mathbf{x}^{\text{solar}} \in \R_+^{|\mathcal{S}| \times T}$: Capacidad solar instalada
+\end{itemize}
+
+% ============================================
+% SECCIÓN 8: MÉTRICAS Y EVALUACIÓN
+% ============================================
+\section{Métricas de Evaluación de Algoritmos}
+
+\subsection{Métricas de Calidad del Frente de Pareto}
+
+\begin{definition}[Hypervolume Indicator]
+\begin{equation}
+HV(\mathcal{A}, \mathbf{r}) = \Lambda\left( \bigcup_{\mathbf{a} \in \mathcal{A}} \{\mathbf{x} \in \R^k : \mathbf{a} \preceq \mathbf{x} \preceq \mathbf{r}\} \right)
+\end{equation}
+donde $\Lambda$ es la medida de Lebesgue y $\mathbf{r}$ es el punto de referencia.
+\end{definition}
+
+\begin{definition}[Inverted Generational Distance (IGD)]
+\begin{equation}
+IGD(\mathcal{A}, \mathcal{P}^*) = \frac{1}{|\mathcal{P}^*|} \sum_{\mathbf{p} \in \mathcal{P}^*} \min_{\mathbf{a} \in \mathcal{A}} \|\mathbf{a} - \mathbf{p}\|_2
+\end{equation}
+\end{definition}
+
+\subsection{Métricas de Robustez}
+
+\begin{definition}[Signal-to-Noise Ratio (SNR)]
+\begin{equation}
+SNR(\mathbf{x}) = \frac{\E_{\boldsymbol{\xi}}[f(\mathbf{x}, \boldsymbol{\xi})]}{\sqrt{\Var_{\boldsymbol{\xi}}[f(\mathbf{x}, \boldsymbol{\xi})]}}
+\end{equation}
+\end{definition}
+
+\begin{definition}[Percentile Performance]
+\begin{equation}
+P_{95}(\mathbf{x}) = \inf \left\{ v : \Pr[f(\mathbf{x}, \boldsymbol{\xi}) \leq v] \geq 0.95 \right\}
+\end{equation}
+\end{definition}
+
+% ============================================
+% SECCIÓN 9: IMPLEMENTACIÓN PRÁCTICA
+% ============================================
+\section{Consideraciones de Implementación}
+
+\subsection{Stack Tecnológico Recomendado}
+
+\begin{table}[h]
+\centering
+\caption{Herramientas recomendadas para implementación}
+\begin{tabular}{ll}
+\toprule
+\textbf{Componente} & \textbf{Herramienta/Librería} \\
+\midrule
+Optimización Multi-objetivo & pymoo, DEAP, jMetalPy \\
+Simulación Hidráulica & WNTR, EPANET-Python \\
+Robust Optimization & ROmodel, CVXPY \\
+Gaussian Process & GPy, GPyTorch, scikit-learn \\
+Reinforcement Learning & Stable-Baselines3, RLlib \\
+Análisis de Escenarios & SALib, EMA Workbench \\
+Paralelización & Dask, Ray \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Complejidad Computacional}
+
+\begin{table}[h]
+\centering
+\caption{Estimación de costos computacionales}
+\begin{tabular}{lcc}
+\toprule
+\textbf{Operación} & \textbf{Complejidad} & \textbf{Tiempo Estimado} \\
+\midrule
+Simulación EPANET (1 año) & $O(n_{\text{nodes}} \cdot n_{\text{iter}})$ & $\sim$1-5 segundos \\
+Evaluación completa (75 años) & $O(75 \cdot n_{\text{sim}})$ & $\sim$2-10 minutos \\
+NSGA-III (1 generación) & $O(N^2 \cdot k)$ & $\sim$1-5 horas \\
+Entrenamiento RL (convergencia) & $O(n_{\text{episodes}} \cdot T)$ & $\sim$24-72 horas \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Estrategias de Aceleración}
+
+\begin{enumerate}
+    \item \textbf{Paralelización}: Evaluaciones de población en paralelo (embarazosamente paralelo)
+    \item \textbf{Modelo Surrogate}: Reducir llamadas a EPANET usando GP
+    \item \textbf{Warm-starting}: Inicializar con soluciones heurísticas
+    \item \textbf{Representación compacta}: Codificar solo decisiones de etapas críticas
+    \item \textbf{Adaptive sampling}: Concentrar evaluaciones en regiones prometedoras
+\end{enumerate}
+
+% ============================================
+% SECCIÓN 10: CONCLUSIONES
+% ============================================
+\section{Conclusiones y Recomendaciones}
+
+\subsection{Resumen de Metodologías}
+
+\begin{table}[h]
+\centering
+\caption{Comparación de metodologías para BWF}
+\begin{tabular}{lccccc}
+\toprule
+\textbf{Método} & \textbf{Multi-obj} & \textbf{Incert.} & \textbf{Adaptativo} & \textbf{Escalable} & \textbf{Complejidad} \\
+\midrule
+NSGA-III & \checkmark\checkmark\checkmark & \checkmark & -- & \checkmark\checkmark & Media \\
+MOEA/D & \checkmark\checkmark\checkmark & \checkmark & -- & \checkmark\checkmark\checkmark & Media \\
+Robust Opt. & \checkmark & \checkmark\checkmark\checkmark & -- & \checkmark & Alta \\
+Stochastic Prog. & \checkmark & \checkmark\checkmark & \checkmark & \checkmark & Alta \\
+DAPP & \checkmark & \checkmark\checkmark & \checkmark\checkmark\checkmark & \checkmark\checkmark & Baja \\
+Deep RL & \checkmark\checkmark & \checkmark\checkmark & \checkmark\checkmark\checkmark & \checkmark & Alta \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Estrategia Recomendada}
+
+Basado en las características únicas del problema BWF, recomendamos:
+
+\begin{tcolorbox}[colback=green!5,colframe=green!50!black,title=Estrategia de Solución Recomendada]
+\begin{enumerate}
+    \item \textbf{Fase Exploratoria}: Usar Exploratory Modeling Analysis (EMA) con Latin Hypercube Sampling para entender el espacio de incertidumbres y identificar escenarios críticos.
+    
+    \item \textbf{Diseño de Pathways}: Aplicar DAPP para estructurar el espacio de decisiones en rutas adaptativas coherentes, identificando puntos de decisión clave.
+    
+    \item \textbf{Optimización Base}: Emplear NSGA-III o MOEA/D con modelo surrogate (Gaussian Process) para aproximar el frente de Pareto eficientemente.
+    
+    \item \textbf{Robustificación}: Aplicar optimización robusta (Bertsimas-Sim) sobre las soluciones del frente de Pareto para garantizar desempeño bajo incertidumbre.
+    
+    \item \textbf{Política Adaptativa}: Entrenar agente de Deep RL (PPO) para aprender reglas de adaptación entre etapas.
+    
+    \item \textbf{Validación}: Realizar análisis de regret y stress-testing en escenarios extremos.
+\end{enumerate}
+\end{tcolorbox}
+
+\subsection{Trabajo Futuro}
+
+\begin{itemize}
+    \item Desarrollo de operadores genéticos especializados para la estructura del masterplan
+    \item Integración de knowledge-guided machine learning para incorporar expertise hidráulico
+    \item Métodos de explicabilidad para políticas de RL
+    \item Benchmarking sistemático de diferentes combinaciones metodológicas
+\end{itemize}
+
+% ============================================
+% BIBLIOGRAFÍA
+% ============================================
+\newpage
+\section*{Referencias Bibliográficas}
+
+\begin{thebibliography}{99}
+
+\bibitem{deb2014} Deb, K., \& Jain, H. (2014). An evolutionary many-objective optimization algorithm using reference-point-based nondominated sorting approach, Part I: Solving problems with box constraints. \textit{IEEE Transactions on Evolutionary Computation}, 18(4), 577-601.
+
+\bibitem{zhang2007} Zhang, Q., \& Li, H. (2007). MOEA/D: A multiobjective evolutionary algorithm based on decomposition. \textit{IEEE Transactions on Evolutionary Computation}, 11(6), 712-731.
+
+\bibitem{bertsimas2004} Bertsimas, D., \& Sim, M. (2004). The price of robustness. \textit{Operations Research}, 52(1), 35-53.
+
+\bibitem{haasnoot2013} Haasnoot, M., Kwakkel, J. H., Walker, W. E., \& ter Maat, J. (2013). Dynamic adaptive policy pathways: A method for crafting robust decisions for a deeply uncertain world. \textit{Global Environmental Change}, 23(2), 485-498.
+
+\bibitem{schulman2017} Schulman, J., Wolski, F., Dhariwal, P., Radford, A., \& Klimov, O. (2017). Proximal policy optimization algorithms. \textit{arXiv preprint arXiv:1707.06347}.
+
+\bibitem{creaco2014} Creaco, E., Franchini, M., \& Walski, T. M. (2014). Accounting for phasing of construction within the design of water distribution networks. \textit{Journal of Water Resources Planning and Management}, 140(5), 598-606.
+
+\bibitem{beh2015} Beh, E. H., Maier, H. R., \& Dandy, G. C. (2015). Adaptive, multiobjective optimal sequencing approach for urban water supply augmentation under deep uncertainty. \textit{Water Resources Research}, 51(3), 1529-1551.
+
+\bibitem{kwakkel2016} Kwakkel, J. H. (2017). The exploratory modeling workbench: An open source toolkit for exploratory modeling, scenario discovery, and (multi-objective) robust decision making. \textit{Environmental Modelling \& Software}, 96, 239-250.
+
+\bibitem{blank2020} Blank, J., \& Deb, K. (2020). pymoo: Multi-objective optimization in Python. \textit{IEEE Access}, 8, 89497-89509.
+
+\bibitem{rossman2000} Rossman, L. A. (2000). EPANET 2: Users manual. \textit{US Environmental Protection Agency}.
+
+\end{thebibliography}
+
+\end{document}

@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en-US">
+  <head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" href="/water-futures-battle/assets/css/style.css?v=3bce4186fbebaafca4f7892185db790019bcb40b">
+    <title>Municipalities</title>
+  </head>
+  <body>
+    <!-- Page Header with Navigation -->
+    <header class="page-header" role="banner">
+      <h1 class="project-name">Battle of the Water Futures 🚰</h1>
+      <h2 class="project-tagline">Battle of the Water Futures website for general information, updates, and documentation.</h2>
+      
+      <!-- Navigation -->
+      
+      <nav class="site-nav">
+  
+    <a href="/water-futures-battle/" 
+       >
+       Home
+    </a>
+  
+    <a href="/water-futures-battle/motivation.html" 
+       >
+       Motivation
+    </a>
+  
+    <a href="/water-futures-battle/participating.html" 
+       >
+       Participate
+    </a>
+  
+    <a href="/water-futures-battle/problem/" 
+       >
+       The BWF Problem
+    </a>
+  
+    <a href="/water-futures-battle/team.html" 
+       >
+       Team
+    </a>
+  
+    <a href="/water-futures-battle/contact.html" 
+       >
+       Contact Us
+    </a>
+  
+</nav>
+      
+    </header>
+
+    <main id="content" class="main-content" role="main">
+      <div>
+        <nav class="problem-nav">
+    
+    
+      
+    
+  
+    
+  
+    
+  
+    
+      
+        <div class="subpnav">
+          
+            <a href="/water-futures-battle/problem/system-description/"
+              class="active">
+              System Description
+            </a>
+          
+            <a href="/water-futures-battle/problem/external-drivers/"
+              >
+              External Drivers
+            </a>
+          
+            <a href="/water-futures-battle/problem/system-interventions/"
+              >
+              System Interventions
+            </a>
+          
+            <a href="/water-futures-battle/problem/system-requirements/"
+              >
+              System Requirements
+            </a>
+          
+        </div>
+      
+    
+  
+    
+  
+    
+  
+</nav>
+      </div>
+
+      <h3 id="municipalities">Municipalities</h3>
+
+<p>Each municipality (gemeente) is represented as a single junction point with positive demand, abstracting the entire secondary and tertiary distribution network within that jurisdiction.
+This node serves as the sole supply point for all water within the municipality’s boundaries, with characteristics such as population, land area, and housing stock consolidated at this level.</p>
+
+<p>The system presents two main challenges.
+First, municipal parameters evolve over time as cities grow and change.
+Second, the network topology itself is dynamic: municipalities can merge or be absorbed by larger neighbors, causing the number of nodes to vary throughout the planning horizon.</p>
+
+<hr />
+
+<p><strong>Excursus on the Modelling Approach</strong></p>
+
+<p>To model this administrative restructuring, municipalities can only open or close on January 1st of each year.
+When a municipality closes, its delivery point disappears from the network.</p>
+
+<p><em>Absorption by existing municipalities</em>: When a municipality is absorbed by a larger neighbor that already exists, all attributes of the closing municipality (population, land area, housing stock, etc.) transfer to the destination municipality.
+Any pipe that previously connected these two entities becomes hidden, as it formally becomes part of the destination municipality’s internal distribution network.</p>
+
+<p><em>Clustering into new municipalities</em>: When multiple municipalities close and cluster together to form a new entity, all their delivery points disappear and a new supply point emerges at the location of the newly formed municipality.
+The new municipality inherits all pipeline connections and attributes from the closing municipalities.
+This modelling approach mirrors real-world dynamics in densely populated countries like the Netherlands.
+When a new municipality forms through clustering, typically a new city center is established while former city centers become secondary neighborhoods.
+These moments of urban reorganization present natural opportunities for water utilities to lay new connections and redesign substantial portions of the distribution system.</p>
+
+<hr />
+
+<p>Municipalities have many attributes that influence the other modules of the system.
+The full list can be seen in @tbl:muni-properties, while the actual values for these variables can be inspected within the data files, which are mapped in Appendix A.</p>
+
+<table>
+  <thead>
+    <tr>
+      <th style="text-align: left">Property</th>
+      <th style="text-align: left">Type</th>
+      <th style="text-align: left">Scope</th>
+      <th style="text-align: left">Unit</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="text-align: left">Name</td>
+      <td style="text-align: left">Static</td>
+      <td style="text-align: left">Municipality</td>
+      <td style="text-align: left"> </td>
+    </tr>
+    <tr>
+      <td style="text-align: left">Identifier</td>
+      <td style="text-align: left">Static</td>
+      <td style="text-align: left">Municipality</td>
+      <td style="text-align: left"> </td>
+    </tr>
+    <tr>
+      <td style="text-align: left">Latitude</td>
+      <td style="text-align: left">Static</td>
+      <td style="text-align: left">Municipality</td>
+      <td style="text-align: left">degrees</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">Longitude</td>
+      <td style="text-align: left">Static</td>
+      <td style="text-align: left">Municipality</td>
+      <td style="text-align: left">degrees</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">Elevation</td>
+      <td style="text-align: left">Static</td>
+      <td style="text-align: left">Municipality</td>
+      <td style="text-align: left">m</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">Province</td>
+      <td style="text-align: left">Static</td>
+      <td style="text-align: left">Municipality</td>
+      <td style="text-align: left"> </td>
+    </tr>
+    <tr>
+      <td style="text-align: left">Begin date</td>
+      <td style="text-align: left">Static</td>
+      <td style="text-align: left">Municipality</td>
+      <td style="text-align: left">date</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">End date</td>
+      <td style="text-align: left">Static [Optional]</td>
+      <td style="text-align: left">Municipality</td>
+      <td style="text-align: left">date</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">End reason and destination</td>
+      <td style="text-align: left">Static [Optional]</td>
+      <td style="text-align: left">Municipality</td>
+      <td style="text-align: left"> </td>
+    </tr>
+    <tr>
+      <td style="text-align: left">Population</td>
+      <td style="text-align: left">Dynamic Exogenous</td>
+      <td style="text-align: left">Municipality</td>
+      <td style="text-align: left">inhabitants</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">Surface land</td>
+      <td style="text-align: left">Dynamic Exogenous</td>
+      <td style="text-align: left">Municipality</td>
+      <td style="text-align: left">$km^2$</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">Surface water (inland)</td>
+      <td style="text-align: left">Dynamic Exogenous</td>
+      <td style="text-align: left">Municipality</td>
+      <td style="text-align: left">$km^2$</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">Surface water (open water)</td>
+      <td style="text-align: left">Dynamic Exogenous</td>
+      <td style="text-align: left">Municipality</td>
+      <td style="text-align: left">$km^2$</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">Number of houses</td>
+      <td style="text-align: left">Dynamic Exogenous</td>
+      <td style="text-align: left">Municipality</td>
+      <td style="text-align: left">units</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">Number of businesses</td>
+      <td style="text-align: left">Dynamic Exogenous</td>
+      <td style="text-align: left">Municipality</td>
+      <td style="text-align: left">units</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">Average age distribution network</td>
+      <td style="text-align: left">Dynamic Endogenous</td>
+      <td style="text-align: left">Municipality</td>
+      <td style="text-align: left">years</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>: Municipalities’ properties review. {#tbl:muni-properties}</p>
+
+<p>The total municipality water demand comprises two volumetric quantities:</p>
+
+<ul>
+  <li>billable water demand (the sum of household and business water demands) described in @sec:water-dem, and</li>
+  <li>non-revenue water (accounting for leaks, flushing, measurement errors and other losses), described in @sec:nrw.</li>
+</ul>
+
+<p>However, this breakdown is not observable to participants, which will be able to observe only total water demand divided in its two components: consumption (delivered outflow) and undelivered demand.
+These two variables are extracted from an EPANET simulation of the network run in pressure-driven analysis (PDA) mode with a minimum pressure threshold of 30 m.</p>
+
+<h4 id="sec:water-dem">Water Demand Model</h4>
+
+<p>The methodology developed to generate water consumption time series builds on historical data from the Dutch association of water companies [@Vewin_2025], which provide nationwide trends in total drinking water production, sectoral water use, and non-revenue water over the period 2000–2024.
+Specifically, water-consumption time series generation is structured into three phases.</p>
+
+<p>Phase I. The first phase estimates the annual water volume supplied to each municipality using information on households and businesses [@CBS_2025], complemented by projected data where required.
+These annual volumes are calibrated to match national totals reported in official statistics [@Vewin_2025] and then randomized around the calibrated value to introduce variability among municipalities.</p>
+
+<p>Phase II. In the second phase, representative hourly consumption profiles are assigned to each municipality using a library of year-long, normalized profiles derived from district-metered areas and pre-processed to remove leakage effects.
+In greater detail, for each municipality, two residential profiles are selected from the library according to municipality population class, while a single non-residential profile is drawn from a dedicated set.</p>
+
+<p>Phase III. The third phase produces the final hourly time series by applying a Fourier series-based approach which combines seasonal modulation, climate-related adjustments (accounting for the maximum yearly temperature), and random perturbations to capture temporal variability.
+The two residential profiles associated with each municipality are aggregated through weighted combinations, and both residential and non-residential profiles are scaled to match the previously estimated yearly volumes.
+The outcome is a set of 8,760-point hourly water consumption series for each municipality and year.</p>
+
+<table>
+  <thead>
+    <tr>
+      <th style="text-align: left">Property</th>
+      <th style="text-align: left">Type</th>
+      <th style="text-align: left">Scope</th>
+      <th style="text-align: left">Unit</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="text-align: left">Population</td>
+      <td style="text-align: left">Dynamic Exogenous</td>
+      <td style="text-align: left">Municipality</td>
+      <td style="text-align: left">inhabitants</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">Number of houses</td>
+      <td style="text-align: left">Dynamic Exogenous</td>
+      <td style="text-align: left">Municipality</td>
+      <td style="text-align: left">units</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">Number of businesses</td>
+      <td style="text-align: left">Dynamic Exogenous</td>
+      <td style="text-align: left">Municipality</td>
+      <td style="text-align: left">units</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">Daily per household demand</td>
+      <td style="text-align: left">Dynamic Exogenous</td>
+      <td style="text-align: left">Municipality</td>
+      <td style="text-align: left">L/house/day</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">Daily per business demand</td>
+      <td style="text-align: left">Dynamic Exogenous</td>
+      <td style="text-align: left">Municipality</td>
+      <td style="text-align: left">L/business/day</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">Max yearly temperature</td>
+      <td style="text-align: left">Dynamic Exogenous</td>
+      <td style="text-align: left">National</td>
+      <td style="text-align: left">[°C]</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>: Water demand model’s properties review. {#tbl:wd-properties}</p>
+
+<h4 id="sec:nrw">Non-Revenue Water Model</h4>
+
+<p>Non-revenue water (NRW) is an uncertain quantity modeled through the average age of pipe infrastructure in each municipality’s inner distribution network (IDN).
+Based on this average age, municipalities are assigned to one of five NRW classes as reported in @tbl:nrw-classes.
+Each class is associated with a distinct probability distribution of NRW demands, from which daily samples are drawn to generate the volumetric NRW demand factor ($m^3/km/day$).
+Notably, older infrastructure suffers from more leaks and therefore exhibits higher NRW demand factors.</p>
+
+<p>The distribution of NRW demands varies by class and is illustrated in @fig:nrw-demand.
+The actual values of the distributions’ parameters can be inspected within the data files, which are mapped in Appendix A.</p>
+
+<p>The total length of pipes in a municipality is linked to its population size through the following linear relationship:</p>
+
+\[L^\text{IDN}_{m,y} = 57.7*10^{-4} * \text{inhabitants}_{m,y}\]
+
+<p>where $m$ is the municipality index, $y$ is the year, and $L^\text{IDN}_{m,y}$ is the total length of pipes (km) in municipality $m$ at year $y$.</p>
+
+<p>The actual municipality NRW demand is also capped at twice the billable daily demand to prevent unrealistic leakage levels.
+Therefore, total NRW demand for municipality $m$ at day $d$ is calculated as:
+\(\text{NRW}_{m,d} = \min\left(f^\text{NRW}_{\text{class}(m),d} \times L^\text{IDN}_{m,y}, \, 2 \times D_{m,d}\right)\)
+where $f^\text{NRW}<em>{\text{class}(m),d}$​ is the sampled NRW demand factor ($m^3/km/day$) for the municipality’s class, and $D</em>{m,d}$​ is the daily water demand.</p>
+
+<p><img src="/water-futures-battle/assets/img/leak_demand.png" alt="Non-revenue water demand factor per class" />{#fig:nrw-demand width=60%}</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Inner distribution network - average age [years]</th>
+      <th>NRW Class</th>
+      <th style="text-align: left">Distribution</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>0 - 25</td>
+      <td>A</td>
+      <td style="text-align: left">Inverted Exponential</td>
+    </tr>
+    <tr>
+      <td>25 - 43</td>
+      <td>B</td>
+      <td style="text-align: left">Uniform</td>
+    </tr>
+    <tr>
+      <td>43 - 54</td>
+      <td>C</td>
+      <td style="text-align: left">Uniform</td>
+    </tr>
+    <tr>
+      <td>54 - 60</td>
+      <td>D</td>
+      <td style="text-align: left">Uniform</td>
+    </tr>
+    <tr>
+      <td>&gt; 60</td>
+      <td>E</td>
+      <td style="text-align: left">Exponential</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>: Non-revenue water classification by infrastructure age. {#tbl:nrw-classes}</p>
+
+<table>
+  <thead>
+    <tr>
+      <th style="text-align: left">Property</th>
+      <th style="text-align: left">Type</th>
+      <th style="text-align: left">Scope</th>
+      <th style="text-align: left">Unit</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td style="text-align: left">NRW demand</td>
+      <td style="text-align: left">Static [Uncertain]</td>
+      <td style="text-align: left">National</td>
+      <td style="text-align: left">$m^3/day$</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">Inner distribution network - length to population ratio</td>
+      <td style="text-align: left">Static</td>
+      <td style="text-align: left">National</td>
+      <td style="text-align: left">$km \cdot (10^4 \text{ inhabitants})^{-1}$</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">Inner distribution network - length</td>
+      <td style="text-align: left">Dynamic endogenous</td>
+      <td style="text-align: left">Municipality</td>
+      <td style="text-align: left">$km$</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">Inner distribution network - average age</td>
+      <td style="text-align: left">Dynamic endogenous</td>
+      <td style="text-align: left">Municipality</td>
+      <td style="text-align: left">$years$</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">NRW intervention - unit cost</td>
+      <td style="text-align: left">Dynamic endogenous</td>
+      <td style="text-align: left">NRWClass, Municipality Size Class, National</td>
+      <td style="text-align: left">$\text{€}/year$</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">NRW intervention - effectiveness factor</td>
+      <td style="text-align: left">Static [Uncertain]</td>
+      <td style="text-align: left">NRWClass, Municipality Size Class, National</td>
+      <td style="text-align: left"> </td>
+    </tr>
+    <tr>
+      <td style="text-align: left">Intervention budget</td>
+      <td style="text-align: left">Option</td>
+      <td style="text-align: left"> </td>
+      <td style="text-align: left">$\text{€}/year$</td>
+    </tr>
+    <tr>
+      <td style="text-align: left">Intervention policy</td>
+      <td style="text-align: left">Option</td>
+      <td style="text-align: left"> </td>
+      <td style="text-align: left"> </td>
+    </tr>
+  </tbody>
+</table>
+
+<p>: Non-revenue water model’s properties review. {#tbl:nrw-properties}</p>
+
+
+      <footer class="site-footer">
+        <div>
+          <nav class="problem-nav"><a href="/water-futures-battle/problem/system-description/water-utilities.html" class="nav-arrow prev-page">
+    &#9664; </a><div class="subsubpnav"><a href="/water-futures-battle/problem/system-description/water-utilities.html"
+               >
+              Water Utilities
+            </a><a href="/water-futures-battle/problem/system-description/municipalities.html"
+               class="active">
+              Municipalities
+            </a><a href="/water-futures-battle/problem/system-description/sources.html"
+               >
+              Sources
+            </a><a href="/water-futures-battle/problem/system-description/pumping-stations.html"
+               >
+              Pumping Stations
+            </a><a href="/water-futures-battle/problem/system-description/pipes.html"
+               >
+              Pipes
+            </a></div><a href="/water-futures-battle/problem/system-description/sources.html" class="nav-arrow next-page">
+    &#9654; </a></nav>
+        </div>
+        <div class="erc-ack">
+          <img src="/water-futures-battle/assets/img/erc-logo.png" alt="ERC Logo" class="erc-logo">
+          <span>
+            Water-Futures has received funding from the European Research Council (ERC) under a Synergy Grant (Grant Agreement No. 951424).
+          </span>
+        </div>
+      </footer>
+      <span class="site-footer-credits">© 2025 Battle of the Water Futures 🚰</span>
+      
+    </main>
+  </body>
+</html>

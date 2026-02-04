@@ -1,0 +1,20 @@
+
+========================================
+BATALLA DEL AGUA DEL FUTURO (BWF)
+Modelo de Optimización Multi-Objetivo
+========================================
+
+Cargando modelo...
+Cargando datos...
+
+bwf_data.dat, line 15 (offset 620):
+	HOURS was defined in the model.
+context:  set  >>> HOURS <<<  := 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24;
+
+bwf_data.dat, line 270 (offset 6917):
+	data for demand_hourly_profile already read
+context:  param demand_hourly_profile  >>> ( <<< tr) :
+
+bwf_data.dat, line 431 (offset 11223):
+	expected :=
+context:   >>> [ <<< Scenario_High, *] :
